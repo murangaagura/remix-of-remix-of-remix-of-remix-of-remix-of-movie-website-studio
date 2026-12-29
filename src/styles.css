@@ -795,10 +795,12 @@
   animation: movie-preview-enter 0.3s cubic-bezier(0.86, 0, 0.07, 1) forwards;
 }
 @keyframes movie-preview-enter { 0% { opacity: 0; transform: scale(0.6667); } 60% { opacity: 1; } to { opacity: 1; transform: scale(1); } }
+/* The whole card opens the title; the sound and play controls sit above this layer. */
+.preview-open { position: absolute; inset: 0; z-index: 2; border-radius: inherit; cursor: pointer; }
 .preview-cover { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: var(--preview-control-hover); }
 .preview-cover > img, .preview-cover > video { width: 100%; height: 100%; object-fit: cover; }
 .preview-shade { position: absolute; left: 0; bottom: -2px; width: 100%; height: 30%; background: linear-gradient(180deg, transparent, var(--preview-surface)); pointer-events: none; }
-.preview-mute { position: absolute; top: 13px; right: 13px; display: grid; place-items: center; width: 20px; height: 20px; color: var(--preview-play); cursor: pointer; }
+.preview-mute { position: absolute; z-index: 3; top: 13px; right: 13px; display: grid; place-items: center; width: 20px; height: 20px; color: var(--preview-play); cursor: pointer; }
 .preview-title-wrap { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 60px; margin-top: -52px; padding: 0 24px; }
 .preview-title { font-size: 24px; font-weight: 500; line-height: 30px; color: var(--preview-title); text-align: left; }
 .preview-body { position: relative; padding: 16px 24px 0; }
@@ -807,9 +809,9 @@
 .preview-info { min-height: 40px; margin-top: 12px; font-size: 14px; font-weight: 400; line-height: 22px; color: var(--preview-text); }
 .preview-reason { margin-top: 12px; font-size: 12px; line-height: 20px; color: var(--preview-text); }
 .preview-actions { display: flex; align-items: center; gap: 12px; height: 86px; padding-left: 24px; }
-.preview-play { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--preview-play); color: var(--preview-play-foreground); cursor: pointer; }
+.preview-play { position: relative; z-index: 3; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--preview-play); color: var(--preview-play-foreground); cursor: pointer; }
 .preview-play:hover { filter: brightness(0.9); }
-.preview-pill { display: inline-flex; align-items: center; height: 42px; padding: 0 18px; border: 0.5px solid transparent; border-radius: 999px; background: var(--preview-control); font-size: 14px; color: var(--preview-title); }
+.preview-pill { position: relative; z-index: 3; display: inline-flex; align-items: center; height: 42px; padding: 0 18px; border: 0.5px solid transparent; border-radius: 999px; background: var(--preview-control); font-size: 14px; color: var(--preview-title); }
 .preview-pill:hover { background: var(--preview-control-hover); border-color: var(--preview-control-ring); }
 .youku-header { background: var(--background); }
 .youku-header .search-glow { background: none; animation: none; box-shadow: none; }

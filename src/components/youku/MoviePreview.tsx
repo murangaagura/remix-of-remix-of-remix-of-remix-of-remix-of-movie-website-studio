@@ -28,6 +28,7 @@ export function MoviePreview({ item }: { item: CatalogItem }) {
   const art = item.backdrop ?? item.poster;
   return (
     <>
+      <Link to="/watch/$id" params={{ id: watchSlug(item) }} aria-hidden tabIndex={-1} className="preview-open" />
       <div className="preview-cover">
         {src ? (
           <video aria-label={`Video preview of ${item.title}`} src={src} autoPlay muted={muted} playsInline loop preload="none" poster={art ?? undefined} onError={() => setFailed(true)} />

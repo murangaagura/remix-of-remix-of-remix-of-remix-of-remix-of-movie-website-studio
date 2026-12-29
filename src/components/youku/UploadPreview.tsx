@@ -14,6 +14,7 @@ export function UploadPreview({ item, to }: { item: LuoTitle; to: "/luo/$id" | "
   const src = canPlay && item.kind !== "series" && !failed ? item.video_url : null;
   return (
     <>
+      <Link to={to} params={{ id: item.id }} aria-hidden tabIndex={-1} className="preview-open" />
       <div className="preview-cover">
         {src ? (
           <video aria-label={`Video preview of ${item.title}`} src={src} autoPlay muted={muted} playsInline loop preload="none" poster={art ?? undefined} onError={() => setFailed(true)} />
