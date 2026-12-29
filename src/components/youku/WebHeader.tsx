@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, Code2, Download, Gem, ListFilter, LogOut, Shield, Tv, User as UserIcon } from "lucide-react";
+import { ChevronDown, ChevronRight, Code2, Crown, Download, Gem, Languages, ListFilter, LogOut, MonitorSmartphone, Shield, Tv, User as UserIcon, Users } from "lucide-react";
 import logoSrc from "@/assets/moviemax-logo.png";
 import { AuthModal } from "@/components/auth/AuthModal";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useIsAdmin } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { db as supabase } from "@/lib/db";
@@ -63,8 +63,56 @@ function PlayTabs() {
   );
 }
 
+const PERKS = [
+  { icon: MonitorSmartphone, label: "Phone, tablet, PC" },
+  { icon: Users, label: "Up to 5 devices" },
+  { icon: Download, label: "Downloads" },
+  { icon: Languages, label: "Luo, Luganda, Teso" },
+] as const;
+
+/** Youku's membership pop-up: offer card, benefit icons and one gold button. */
+function Membership() {
+  const { openSubscribe, subscribed } = useSubscription();
+  return (
+    <div className="hdr-pop-wrap">
+      <button type="button" onClick={openSubscribe} className={`${pill} hdr-pill text-vip`}>
+        <Gem className="size-5" /> Subscribe
+      </button>
+      <div className="hdr-pop hdr-pop-center" role="group" aria-label="Membership">
+        <div className="hdr-panel">
+          <div className="hdr-vip-card">
+            <div className="min-w-0">
+              <p className="hdr-vip-kicker">{subscribed ? "Membership active" : "MOVIE MAX Membership"}</p>
+              <p className="hdr-offer">
+                Watch <span className="hdr-highlight">every</span> movie and series
+              </p>
+              <p className="hdr-offer-sub">Full-length films and series in one place</p>
+            </div>
+            <Crown aria-hidden className="hdr-vip-mark" />
+          </div>
+          <ul className="hdr-perks">
+            {PERKS.map(({ icon: Icon, label }) => (
+              <li key={label}>
+                <span><Icon className="size-5" /></span>
+                {label}
+              </li>
+            ))}
+          </ul>
+          {subscribed ? (
+            <Link to="/plans" className="hdr-gold-btn hdr-gold-btn-wide">View plans</Link>
+          ) : (
+            <button type="button" onClick={openSubscribe} className="hdr-gold-btn hdr-gold-btn-wide">Subscribe now</button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Youku's sign-in pop-up: who you are, then the membership offer. */
 function Account() {
   const { isAdmin, user } = useIsAdmin();
+  const { openSubscribe, subscribed } = useSubscription();
   const [authOpen, setAuthOpen] = useState(false);
   const staff = useQuery({
     queryKey: ["my-staff-role", user?.id],
@@ -81,57 +129,87 @@ function Account() {
       <UserIcon className="size-3.5" />
     </span>
   );
+  const bigAvatar = (
+    <span className="hdr-user-avatar"><UserIcon className="size-7" /></span>
+  );
+  const name = user?.email?.split("@")[0] ?? "My account";
 
   return (
-    <>
+    <div className="hdr-pop-wrap">
       {user ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger aria-label="Account" className={`${pill} outline-none focus-visible:ring-2 focus-visible:ring-ring`}>
-            {avatar}
-            <span className="text-foreground/85">Me</span>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="z-[80] w-52">
-            <DropdownMenuLabel className="truncate text-xs font-normal text-muted-foreground">{user.email}</DropdownMenuLabel>
-            <DropdownMenuItem asChild>
-              <Link to="/profile"><UserIcon className="size-4" /> My profile</Link>
-            </DropdownMenuItem>
-            {(isAdmin || !!staff.data) && (
-              <DropdownMenuItem asChild>
-                <Link to="/admin"><Shield className="size-4" /> Admin panel</Link>
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuItem onSelect={() => void supabase.auth.signOut()}>
-              <LogOut className="size-4" /> Sign out
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ) : (
-        <button type="button" onClick={() => setAuthOpen(true)} aria-label="Login" className={pill}>
+        <Link to="/profile" aria-label="Account" className={`${pill} hdr-pill`}>
           {avatar}
-          <span className="text-foreground/85">Login</span>
+          <span className="text-foreground/80">Me</span>
+        </Link>
+      ) : (
+        <button type="button" onClick={() => setAuthOpen(true)} aria-label="Login" className={`${pill} hdr-pill`}>
+          {avatar}
+          <span className="text-foreground/80">Login</span>
         </button>
       )}
+      <div className="hdr-pop hdr-pop-end" role="group" aria-label="Account">
+        <div className="hdr-panel">
+          <div className="hdr-user-card">
+            {user ? (
+              <Link to="/profile" className="hdr-user-row">
+                {bigAvatar}
+                <span className="min-w-0">
+                  <span className="hdr-user-name"><span className="truncate">{name}</span><ChevronRight className="size-5 shrink-0" /></span>
+                  <span className="hdr-user-sub truncate">{user.email}</span>
+                </span>
+              </Link>
+            ) : (
+              <button type="button" onClick={() => setAuthOpen(true)} className="hdr-user-row">
+                {bigAvatar}
+                <span className="min-w-0">
+                  <span className="hdr-user-name">Login / Register<ChevronRight className="size-5 shrink-0" /></span>
+                  <span className="hdr-user-sub">Keep your watch history on every device</span>
+                </span>
+              </button>
+            )}
+            {!subscribed && (
+              <div className="hdr-user-offer">
+                <div className="min-w-0">
+                  <p className="hdr-vip-kicker">Join MOVIE MAX Membership</p>
+                  <p className="hdr-offer truncate">
+                    Enjoy <span className="hdr-highlight">every</span> movie and series
+                  </p>
+                </div>
+                <button type="button" onClick={openSubscribe} className="hdr-gold-btn">Subscribe now</button>
+              </div>
+            )}
+            {user && (
+              <div className="hdr-user-links">
+                <Link to="/profile"><UserIcon className="size-4" /> My profile</Link>
+                {(isAdmin || !!staff.data) && (
+                  <Link to="/admin"><Shield className="size-4" /> Admin panel</Link>
+                )}
+                <button type="button" onClick={() => void supabase.auth.signOut()}>
+                  <LogOut className="size-4" /> Sign out
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
       <AuthModal open={authOpen} onOpenChange={setAuthOpen} />
-    </>
+    </div>
   );
 }
 
 /** The computer header: logo, search, membership pill, icon shortcuts and sign-in. */
 export function WebHeader({ play = false, search }: { play?: boolean; search: ReactNode }) {
-  const { openSubscribe } = useSubscription();
   return (
     <div className="hidden h-[76px] w-full items-center gap-5 pr-6 lg:flex xl:pr-12">
-      <Link to="/" aria-label="MOVIE MAX home" className="flex w-[var(--sidebar-w)] shrink-0 items-center gap-1.5 pl-5">
-        <img src={logoSrc} alt="" className="size-8 shrink-0 object-contain" />
-        <span className="brand-logo-text whitespace-nowrap text-sm font-extrabold leading-none">MOVIE MAX</span>
+      <Link to="/" aria-label="MOVIE MAX home" className="flex min-w-[var(--sidebar-w)] shrink-0 items-center gap-2 pl-8">
+        <img src={logoSrc} alt="" className="size-9 shrink-0 object-contain" />
+        <span className="brand-logo-text whitespace-nowrap text-[26px] font-extrabold leading-none tracking-[0.06em]">MOVIE MAX</span>
       </Link>
       {play && <PlayTabs />}
       <div className="flex min-w-0 flex-1 justify-end">
         <div className="w-full min-w-0 max-w-[315px]">{search}</div>
       </div>
-      <button type="button" onClick={openSubscribe} className={`${pill} text-vip`}>
-        <Gem className="size-4" /> Subscribe
-      </button>
+      <Membership />
       <Link to="/browse" search={BROWSE_START} className={`${tool} ${play ? "max-2xl:hidden" : ""}`}>
         <ListFilter className="size-5" /> Filter
       </Link>

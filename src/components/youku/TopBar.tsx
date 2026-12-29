@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { WebHeader } from "@/components/youku/WebHeader";
-import { searchTitles } from "@/lib/catalog.functions";
+import { getHome, searchTitles } from "@/lib/catalog.functions";
 import type { CatalogItem } from "@/lib/moviebox";
 import { watchSlug } from "@/lib/watch-links";
 import { useNativeApp } from "@/hooks/useNativeApp";
@@ -19,6 +20,16 @@ function WebTopBar({ play }: { play: boolean }) {
   const [suggestions, setSuggestions] = useState<CatalogItem[]>([]);
   const [focused, setFocused] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
+
+  // Youku opens a "hot searches" list under the box before anything is typed.
+  const home = useQuery({
+    queryKey: ["home"],
+    queryFn: () => getHome(),
+    enabled: focused,
+    staleTime: 5 * 60_000,
+  });
+  const hot = (home.data?.trending?.length ? home.data.trending : (home.data?.rows[0]?.items ?? [])).slice(0, 10);
+  const listed = suggestions.length > 0 ? suggestions : hot;
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -53,54 +64,58 @@ function WebTopBar({ play }: { play: boolean }) {
 
   const searchForm = () => (
     <div ref={boxRef} className="relative">
-      <form
-        onSubmit={submit}
-        role="search"
-        className="flex h-9 items-center gap-2 rounded-full bg-foreground/[0.08] pl-4 pr-3 focus-within:ring-1 focus-within:ring-ring"
-      >
+      <form onSubmit={submit} role="search" className="hdr-search-box">
         <input
           aria-label="Search movies and series"
           placeholder="Search movies and series"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => setFocused(true)}
-          className="w-full min-w-0 bg-transparent text-sm text-foreground outline-none placeholder:text-foreground/50"
+          className="hdr-search-input"
         />
-        <button type="submit" aria-label="Search" className="shrink-0 text-foreground/70 hover:text-foreground">
-          <Search className="size-4" />
-        </button>
+        {focused ? (
+          <>
+            <span aria-hidden className="hdr-search-split" />
+            <button type="submit" className="hdr-search-go">Search</button>
+          </>
+        ) : (
+          <button type="submit" aria-label="Search" className="hdr-search-icon">
+            <Search className="size-[22px]" />
+          </button>
+        )}
       </form>
 
-      {focused && suggestions.length > 0 && (
-        <div className="absolute inset-x-0 top-11 z-50 overflow-hidden rounded-2xl bg-card/95 p-1.5 shadow-2xl ring-1 ring-border backdrop-blur-xl">
-          {suggestions.map((item) => (
-            <Link
-              key={item.id}
-              to="/watch/$id"
-              params={{ id: watchSlug(item) }}
-              onClick={() => {
-                setFocused(false);
-                setSuggestions([]);
-              }}
-              className="flex items-center gap-3 rounded-xl px-2 py-1.5 transition hover:bg-foreground/10"
-            >
-              {item.poster ? (
-                <img
-                  src={item.poster}
-                  alt=""
-                  className="h-11 w-8 shrink-0 rounded-md object-cover"
-                />
-              ) : (
-                <div className="h-11 w-8 shrink-0 rounded-md bg-muted" />
-              )}
-              <div className="min-w-0">
-                <p className="truncate text-[13px] font-semibold text-foreground">{item.title}</p>
-                <p className="truncate text-[11px] text-muted-foreground">
-                  {[item.year, item.genre].filter(Boolean).join(" · ")}
-                </p>
-              </div>
-            </Link>
-          ))}
+      {focused && listed.length > 0 && (
+        <div className="hdr-search-panel">
+          <span aria-hidden className="hdr-search-arrow" />
+          <p className="hdr-search-heading">{suggestions.length > 0 ? "Suggestions" : "Hot searches"}</p>
+          <ol className="hdr-hot-list">
+            {listed.map((item, i) => (
+              <li key={item.id}>
+                <Link
+                  to="/watch/$id"
+                  params={{ id: watchSlug(item) }}
+                  onClick={() => {
+                    setFocused(false);
+                    setSuggestions([]);
+                  }}
+                  className="hdr-hot-item"
+                >
+                  {suggestions.length > 0 ? (
+                    item.poster ? (
+                      <img src={item.poster} alt="" className="h-10 w-7 shrink-0 rounded object-cover" />
+                    ) : (
+                      <span className="h-10 w-7 shrink-0 rounded bg-muted" />
+                    )
+                  ) : (
+                    <span className="hdr-hot-rank" data-rank={i + 1}>{i + 1}</span>
+                  )}
+                  <span className="min-w-0 flex-1 truncate">{item.title}</span>
+                  <span className="hdr-hot-meta">{[item.year, item.genre?.split(/[,·]/)[0]?.trim()].filter(Boolean).join(" · ")}</span>
+                </Link>
+              </li>
+            ))}
+          </ol>
         </div>
       )}
     </div>
