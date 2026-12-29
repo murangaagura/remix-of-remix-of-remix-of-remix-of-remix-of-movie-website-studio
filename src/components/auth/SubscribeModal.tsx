@@ -377,13 +377,13 @@ export function SubscribeModal({
       {open && <div aria-hidden className="fixed inset-0 z-40 bg-background/70 backdrop-blur-sm" />}
       <DialogContent
         onInteractOutside={(e) => e.preventDefault()}
-        className={`w-[calc(100vw-1rem)] overflow-hidden rounded-[22px] border-0 bg-plan-surface bg-plan-gradient p-0 text-plan-foreground shadow-2xl sm:rounded-lg max-h-[86dvh] max-w-[330px] sm:max-w-[760px]`}>
+        className={`w-[calc(100vw-1rem)] overflow-hidden rounded-[7px] border-0 bg-plan-surface bg-plan-gradient p-0 text-plan-foreground shadow-2xl sm:rounded-lg max-h-[86dvh] max-w-[330px] sm:max-w-[760px]`}>
         <DialogHeader className="sr-only">
           <DialogTitle>Choose your membership</DialogTitle>
         </DialogHeader>
 
         <div className="flex items-center gap-2.5 bg-plan-header px-4 py-2.5 sm:gap-3 sm:px-5 sm:py-4">
-          <div className="grid size-8 shrink-0 place-items-center rounded-full bg-white/70 text-[oklch(0.6_0.16_20)] shadow-inner sm:size-10">
+          <div className="grid size-8 shrink-0 place-items-center rounded-full bg-foreground/10 text-vip sm:size-10">
             <Crown className="size-4 sm:size-5" />
           </div>
           <div className="min-w-0">
@@ -398,7 +398,7 @@ export function SubscribeModal({
           <div className="min-w-0 p-2.5 sm:p-5">
 
             {customPlan ? (
-              <div className="rounded-2xl bg-white/70 p-4 ring-1 ring-black/5">
+              <div className="rounded-lg bg-foreground/[0.06] p-4 ring-1 ring-foreground/10">
                 <p className="text-[12px] font-semibold opacity-70">You are paying for</p>
                 <p className="mt-1 text-[18px] font-black">{customPlan.name}</p>
                 <p className="mt-1 text-[22px] font-black">
@@ -408,7 +408,7 @@ export function SubscribeModal({
                 <p className="mt-0.5 text-[11px] opacity-70">US${customPlan.usd.toFixed(2)} · {customPlan.days >= 365 ? "12 months" : `${customPlan.days} days`}</p>
               </div>
             ) : (<>
-            <div className="grid grid-cols-2 overflow-hidden rounded-2xl bg-white/60 p-1 shadow-sm">
+            <div className="grid grid-cols-2 overflow-hidden rounded-lg bg-foreground/[0.06] p-1 shadow-sm">
               {(Object.keys(TIERS) as Array<"vip" | "svip">).map((k) => {
                 const T = TIERS[k];
                 const Icon = T.icon;
@@ -424,7 +424,7 @@ export function SubscribeModal({
                       setPaypalTx(null);
                     }}
                     className={`rounded-xl px-3 py-2 text-left transition ${
-                      on ? "bg-white shadow-[0_6px_18px_-10px_rgba(0,0,0,0.4)]" : "opacity-60 hover:opacity-90"
+                      on ? "bg-foreground/[0.14]" : "opacity-60 hover:opacity-90"
                     }`}
                   >
                     <span className="flex items-center gap-1.5 text-[14px] font-bold">
@@ -451,10 +451,10 @@ export function SubscribeModal({
                       setPhase("idle");
                       setPaypalTx(null);
                     }}
-                    className={`relative min-w-0 rounded-xl px-1 pb-2 pt-5 text-center transition sm:rounded-2xl sm:px-3 sm:pb-4 sm:pt-6 ${
+                    className={`relative min-w-0 rounded-xl px-1 pb-2 pt-5 text-center transition sm:rounded-lg sm:px-3 sm:pb-4 sm:pt-6 ${
                       on
-                        ? "bg-[linear-gradient(170deg,oklch(0.97_0.05_60),oklch(0.93_0.08_35))] ring-2 ring-[oklch(0.8_0.13_50)]"
-                        : "bg-white/70 ring-1 ring-black/5 hover:bg-white"
+                        ? "bg-vip/15 ring-2 ring-vip"
+                        : "bg-foreground/[0.06] ring-1 ring-foreground/10 hover:bg-foreground/[0.1]"
                     }`}
                   >
                     {TAGS[p.id] && (
@@ -504,10 +504,10 @@ export function SubscribeModal({
                         setStatus("");
                         setPaypalTx(null);
                       }}
-                      className={`flex h-[44px] min-w-0 flex-col sm:h-[52px] items-center justify-center gap-1 rounded-xl bg-white px-1.5 transition ${
+                      className={`flex h-[44px] min-w-0 flex-col sm:h-[52px] items-center justify-center gap-1 rounded-xl bg-white px-1.5 text-plan-surface transition ${
                         on
-                          ? "ring-2 ring-[oklch(0.8_0.13_50)] shadow-[0_6px_16px_-10px_rgba(0,0,0,0.5)]"
-                          : "opacity-75 ring-1 ring-black/10 hover:opacity-100"
+                          ? "ring-2 ring-vip"
+                          : "opacity-75 ring-1 ring-foreground/10 hover:opacity-100"
                       }`}
                     >
                       {m.id === "mobile_money" ? (
@@ -528,7 +528,7 @@ export function SubscribeModal({
               </div>
             </div>
 
-            <div className="mt-3 hidden rounded-2xl bg-[linear-gradient(120deg,oklch(0.88_0.07_75),oklch(0.82_0.1_65))] p-4 shadow-[0_14px_30px_-18px_rgba(0,0,0,0.6)] sm:mt-4 sm:block">
+            <div className="mt-3 hidden rounded-lg bg-plan-header p-4 sm:mt-4 sm:block">
               <div className="flex items-start justify-between">
                 <div>
                   <p className="text-[11px] opacity-70">Selected Plan</p>
@@ -548,12 +548,12 @@ export function SubscribeModal({
                   </span>
                 ))}
               </div>
-              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-black/10 pt-3 text-[12px]">
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-foreground/10 pt-3 text-[12px]">
                 <span className="flex items-center gap-1.5 font-semibold">
                   <img
                     src={flagUrl(country)}
                     alt=""
-                    className="h-[13px] w-[20px] rounded-[2px] object-cover ring-1 ring-black/10"
+                    className="h-[13px] w-[20px] rounded-[2px] object-cover ring-1 ring-foreground/10"
                   />
                   {country.name} · {formatAmount(localPrice, country.currency)}
                 </span>
@@ -567,7 +567,7 @@ export function SubscribeModal({
             </div>
           </div>
 
-          <aside className="flex min-w-0 flex-col justify-between border-black/5 bg-white/50 px-3 pb-3 pt-1 sm:p-5 md:border-l">
+          <aside className="flex min-w-0 flex-col justify-between border-foreground/10 bg-foreground/[0.06] px-3 pb-3 pt-1 sm:p-5 md:border-l">
             <div className="min-w-0">
               <p className="text-[11px] opacity-70 sm:text-[12px]">Payment</p>
               <p className="text-[20px] font-black leading-none sm:text-[30px]">
@@ -578,13 +578,13 @@ export function SubscribeModal({
                 <img
                   src={flagUrl(country)}
                   alt=""
-                  className="h-[12px] w-[18px] rounded-[2px] object-cover ring-1 ring-black/10"
+                  className="h-[12px] w-[18px] rounded-[2px] object-cover ring-1 ring-foreground/10"
                 />
                 {country.name} · {country.currency}
               </p>
 
               {notice && (
-                <p className="mt-2 text-[10.5px] font-semibold leading-snug text-[oklch(0.55_0.18_25)]">
+                <p className="mt-2 text-[10.5px] font-semibold leading-snug text-plan-accent">
                   {notice === "low"
                     ? `This amount is below the ${country.currency} minimum (${country.min.toLocaleString()}). Pick a longer plan.`
                     : `This amount is above the ${country.currency} maximum (${country.max.toLocaleString()}). Pick a shorter plan.`}
@@ -592,7 +592,7 @@ export function SubscribeModal({
               )}
 
               {phase === "card" && whopUrl && !isWhop && (
-                <div className="mt-3 rounded-2xl bg-white/80 p-4 text-center ring-1 ring-black/10">
+                <div className="mt-3 rounded-lg bg-foreground/[0.06] p-4 text-center ring-1 ring-foreground/10">
                   <Loader2 className="mx-auto size-5 animate-spin opacity-60" />
                   <p className="mt-2 text-[12px] font-semibold">Waiting for your payment…</p>
                   <a
@@ -608,7 +608,7 @@ export function SubscribeModal({
 
               {qr && (phase === "idle" || phase === "card") && (
                 <>
-                  <div className="mt-4 hidden rounded-2xl bg-white/80 p-3 text-center ring-1 ring-black/5 md:block">
+                  <div className="mt-4 hidden rounded-lg bg-white p-3 text-center text-plan-surface md:block">
                     <img src={qr} alt="Scan to pay on your phone" className="mx-auto size-[150px]" />
                     <p className="mt-2 text-[10px] opacity-60">Scan to pay from another device</p>
                   </div>
@@ -617,7 +617,7 @@ export function SubscribeModal({
                   <button
                     type="button"
                     onClick={() => setShowScan((v) => !v)}
-                    className="mt-2 flex w-full items-center justify-between rounded-full bg-white/70 px-3 py-2 text-[11px] font-semibold ring-1 ring-black/5 md:hidden"
+                    className="mt-2 flex w-full items-center justify-between rounded-full bg-foreground/[0.06] px-3 py-2 text-[11px] font-semibold ring-1 ring-foreground/10 md:hidden"
                   >
                     <span className="flex items-center gap-1.5">
                       <QrCode className="size-3.5" />
@@ -626,7 +626,7 @@ export function SubscribeModal({
                     <span className="opacity-60">{formatAmount(localPrice, country.currency)}</span>
                   </button>
                   {showScan && (
-                    <div className="mt-2 rounded-2xl bg-white/80 p-3 text-center ring-1 ring-black/5 md:hidden">
+                    <div className="mt-2 rounded-lg bg-white p-3 text-center text-plan-surface md:hidden">
                       <img src={qr} alt="Scan to pay on your phone" className="mx-auto size-[130px]" />
                       <p className="mt-1 text-[10px] opacity-60">
                         {plan.name} · {formatAmount(localPrice, country.currency)}
@@ -643,15 +643,15 @@ export function SubscribeModal({
                     <img
                       src={flagUrl(country)}
                       alt=""
-                      className="mr-1 inline-block h-[12px] w-[18px] rounded-[2px] object-cover align-[-1px] ring-1 ring-black/10"
+                      className="mr-1 inline-block h-[12px] w-[18px] rounded-[2px] object-cover align-[-1px] ring-1 ring-foreground/10"
                     />
                     {country.name} mobile money number
                   </label>
-                  <div className="mt-1 flex h-10 w-full items-center gap-2 rounded-2xl bg-white pl-3 pr-4 ring-1 ring-black/10 focus-within:ring-2 focus-within:ring-[oklch(0.82_0.1_65)] sm:h-11">
+                  <div className="mt-1 flex h-10 w-full items-center gap-2 rounded-md bg-plan-field pl-3 pr-4 ring-1 ring-plan-border focus-within:ring-2 focus-within:ring-[oklch(0.82_0.1_65)] sm:h-11">
                     <img
                       src={flagUrl(country)}
                       alt={country.name}
-                      className="h-[14px] w-[21px] shrink-0 rounded-[2px] object-cover ring-1 ring-black/10"
+                      className="h-[14px] w-[21px] shrink-0 rounded-[2px] object-cover ring-1 ring-foreground/10"
                     />
                     <span className="shrink-0 text-sm font-semibold">+{country.dial}</span>
                     <input
@@ -746,7 +746,7 @@ export function SubscribeModal({
                 onClick={() => {
                   if (phase === "idle" || phase === "failed") void payCard();
                 }}
-                className="sticky bottom-0 flex h-10 w-full items-center sm:static justify-center gap-2 rounded-full bg-[linear-gradient(100deg,oklch(0.97_0.05_95),oklch(0.88_0.11_82))] text-[14px] font-bold text-[oklch(0.3_0.06_60)] shadow-[0_12px_28px_-14px_oklch(0.8_0.12_75)] transition hover:brightness-105 disabled:opacity-60 sm:h-12 sm:text-[15px]"
+                className="sticky bottom-0 flex h-10 w-full items-center sm:static justify-center gap-2 rounded-[4px] bg-plan-cta text-[14px] font-medium text-vip-foreground transition hover:brightness-105 disabled:opacity-60 sm:h-12 sm:text-[15px]"
               >
                 {phase === "waiting"
                   ? "Waiting for payment…"

@@ -78,22 +78,23 @@ export function AuthModal({ open, onOpenChange }: { open: boolean; onOpenChange:
   };
 
   const field =
-    "h-11 w-full rounded-2xl bg-white/70 px-4 text-sm outline-none ring-1 ring-black/5 transition placeholder:opacity-50 focus:bg-white focus:ring-2 focus:ring-[oklch(0.82_0.1_65)]";
+    "h-11 w-full rounded-md bg-plan-field px-4 text-sm text-plan-foreground outline-hidden ring-1 ring-plan-border transition placeholder:text-plan-foreground/45 focus:ring-2 focus:ring-vip";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[400px] overflow-hidden border-0 bg-[linear-gradient(165deg,oklch(0.98_0.02_20),oklch(0.97_0.03_320)_55%,oklch(0.98_0.03_80))] p-6 text-[oklch(0.28_0.03_320)] shadow-2xl">
+      <DialogContent className="max-w-[400px] overflow-hidden rounded-[7px] border-0 bg-plan-surface bg-plan-gradient p-6 text-plan-foreground shadow-2xl sm:rounded-[7px]">
         <DialogHeader>
-          <DialogTitle className="text-center text-[20px] font-bold tracking-tight">
-            {mode === "signin" ? "Sign in to MOVIE MAX" : "Create your account"}
+          <DialogTitle className="text-left text-[20px] font-medium leading-6">
+            {mode === "signin" ? "Login" : "Register"}
           </DialogTitle>
+          <p className="text-left text-[12px] leading-[18px] text-plan-foreground/70">Keep your watch history on every device</p>
         </DialogHeader>
 
         <button
           type="button"
           onClick={google}
           disabled={busy}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-white/80 text-sm font-semibold shadow-[0_8px_22px_-16px_rgba(0,0,0,0.8)] ring-1 ring-black/5 transition hover:bg-white disabled:opacity-50"
+          className="flex h-11 w-full items-center justify-center gap-2 rounded-[4px] bg-foreground/[0.08] text-sm font-medium ring-1 ring-plan-border transition hover:bg-foreground/[0.14] disabled:opacity-50"
         >
           <svg viewBox="0 0 24 24" className="size-4" aria-hidden>
             <path
@@ -105,7 +106,7 @@ export function AuthModal({ open, onOpenChange }: { open: boolean; onOpenChange:
         </button>
 
         <div className="flex items-center gap-3 text-[11px] uppercase opacity-60">
-          <span className="h-px flex-1 bg-black/10" /> or <span className="h-px flex-1 bg-black/10" />
+          <span className="h-px flex-1 bg-plan-border" /> or <span className="h-px flex-1 bg-plan-border" />
         </div>
 
         <form onSubmit={submit} className="space-y-2">
@@ -139,7 +140,7 @@ export function AuthModal({ open, onOpenChange }: { open: boolean; onOpenChange:
           <button
             type="submit"
             disabled={busy}
-            className="h-11 w-full rounded-full bg-[linear-gradient(100deg,oklch(0.97_0.05_95),oklch(0.88_0.11_82))] text-sm font-bold text-[oklch(0.3_0.06_60)] shadow-[0_12px_28px_-14px_oklch(0.8_0.12_75)] transition hover:brightness-105 disabled:opacity-50"
+            className="h-11 w-full rounded-[4px] bg-plan-cta text-sm font-medium text-vip-foreground transition hover:brightness-105 disabled:opacity-50"
           >
             {mode === "signin" ? "Sign in" : "Sign up"}
           </button>

@@ -109,15 +109,15 @@
 }
 
 :root {
-  --plan-surface: oklch(0.98 0.02 20);
-  --plan-foreground: oklch(0.28 0.03 320);
-  --plan-field: oklch(0.995 0.004 80);
-  --plan-border: oklch(0.87 0.025 320);
-  --plan-accent: oklch(0.6 0.16 20);
-  --plan-button: oklch(0.88 0.11 82);
-  --gradient-plan: linear-gradient(160deg, var(--plan-surface), oklch(0.97 0.03 320) 45%, oklch(0.98 0.03 80));
-  --gradient-plan-header: linear-gradient(100deg, oklch(0.95 0.05 10), oklch(0.95 0.05 320));
-  --gradient-plan-button: linear-gradient(100deg, oklch(0.97 0.05 95), var(--plan-button));
+  --plan-surface: oklch(0.265 0.004 250);
+  --plan-foreground: oklch(0.97 0 0);
+  --plan-field: oklch(1 0 0 / 8%);
+  --plan-border: oklch(1 0 0 / 12%);
+  --plan-accent: oklch(0.68 0.22 32);
+  --plan-button: oklch(0.91 0.09 87);
+  --gradient-plan: linear-gradient(90deg, oklch(0.317 0.01 290), oklch(0.362 0.01 290));
+  --gradient-plan-header: linear-gradient(100deg, oklch(0.36 0.045 75), oklch(0.27 0.02 70) 62%, oklch(0.31 0.03 75));
+  --gradient-plan-button: linear-gradient(90deg, oklch(0.87 0.13 85), var(--plan-button));
   --app-install: oklch(0.56 0.21 253);
   --app-install-foreground: oklch(0.99 0 0);
   /* Home page floating App Download billboard: deep sharp obsidian dark, zero blur. */
