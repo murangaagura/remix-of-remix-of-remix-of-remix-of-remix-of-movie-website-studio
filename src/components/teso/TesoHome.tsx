@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { HERO_GRID, HomeHero, type HeroCard } from "@/components/youku/HomeHero";
 import { VjRail } from "@/components/youku/VjRail";
 import { teso, tesoGenres, tesoYear, type TesoTitle, type TesoVj } from "@/lib/teso-api";
-import { TesoCard, TesoRow } from "./TesoPoster";
+import { TesoCard, TesoImg, TesoRow } from "./TesoPoster";
 
 type Home = { featured: TesoTitle[]; latest: TesoTitle[]; trending: TesoTitle[]; series: TesoTitle[]; vjs: TesoVj[] };
 const LIMIT = 30;
@@ -86,6 +86,7 @@ export function TesoHome({ vj = "" }: { vj?: string }) {
     id: f.id,
     title: f.title.trim(),
     image: f.poster_url,
+    picture: <TesoImg src={f.poster_url} alt="" eager className="absolute inset-0 size-full object-cover" />,
     href: `/teso/t/${f.id}`,
     vj: f.vj_name,
     promo: false,

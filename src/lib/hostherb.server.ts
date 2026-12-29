@@ -19,7 +19,8 @@ export async function callGateway(input: { method: "GET" | "POST"; path: string;
     signal: AbortSignal.timeout(30_000),
   });
   const json = (await res.json().catch(() => ({}))) as { error?: string; message?: string; success?: boolean; provider_response?: { message?: string } };
-  if (!res.ok || json.success === false)
+  // The service answers some failures with a 200 and only an error field.
+  if (!res.ok || json.success === false || json.error)
     throw new Error(json.provider_response?.message ?? json.message ?? json.error ?? `Payment server error ${res.status}`);
   return json;
 }

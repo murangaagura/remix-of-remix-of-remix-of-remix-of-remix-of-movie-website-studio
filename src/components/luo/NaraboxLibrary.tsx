@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { getNaraboxCatalog, getNaraboxFirst, getNaraboxShowAvailability } from "@/lib/narabox.functions";
 import { compactMovieGrid, mixNewestFirst, naraboxToMixed, type MixedTitle, type NaraboxCard } from "@/lib/narabox";
 import { listAllEpisodes, listLuoTitles } from "@/lib/luo";
-import { matchesVj, vjKey } from "@/lib/vj";
+import { matchesVj, vjInfo, vjKey } from "@/lib/vj";
 import { HERO_GRID, HomeHero, type HeroCard } from "@/components/youku/HomeHero";
 import { VjRail } from "@/components/youku/VjRail";
 import { PosterFrame, PosterText } from "@/components/youku/PosterCard";

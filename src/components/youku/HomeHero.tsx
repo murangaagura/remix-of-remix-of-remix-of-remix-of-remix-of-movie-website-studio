@@ -7,6 +7,8 @@ export type HeroCard = {
   id: string;
   title: string;
   image: string | null;
+  /** Own picture element, for sources that need a fallback loader. */
+  picture?: ReactNode;
   watchId?: string | undefined;
   href: string;
   vj?: string | null | undefined;
@@ -70,7 +72,9 @@ export function HomeHero({ slides }: { slides: HeroCard[] }) {
             className={`absolute inset-y-0 overflow-hidden rounded-2xl bg-card motion-safe:transition-[left,width] motion-safe:duration-[900ms] motion-safe:ease-in-out ${place === 1 ? "max-sm:invisible" : ""}`}
           >
             <HeroLink card={card} className="absolute inset-0 block" tabIndex={shown ? 0 : -1}>
-              {card.image ? (
+              {card.picture ? (
+                card.picture
+              ) : card.image ? (
                 <img
                   src={card.image}
                   alt=""
