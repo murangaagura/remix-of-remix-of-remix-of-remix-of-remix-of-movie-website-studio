@@ -56,7 +56,7 @@ function TesoPage() {
         <div className="relative h-[56px] lg:h-[76px]">
           <TopBar />
         </div>
-        <main className="px-3 pb-28 sm:px-4 lg:px-12 lg:pb-16">
+        <main className="px-3 pb-28 sm:px-4 lg:pl-12 lg:pr-4 lg:pb-16">
           <Link
             to="/tutorial"
             className="mt-4 flex items-center gap-3 rounded-2xl bg-card/70 px-4 py-3 ring-1 ring-border transition hover:ring-brand"

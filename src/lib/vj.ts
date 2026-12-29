@@ -102,13 +102,17 @@ export function availableVjs<T extends { vj?: string | null }>(rows: T[]) {
     if (!key) continue;
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
-  return [...counts.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .map(([key, count]) => ({ ...vjInfo(key)!, count }));
+  return byPopularity([...counts.entries()].map(([key, count]) => ({ ...vjInfo(key)!, count })));
 }
 
 /** True when a title belongs to the given VJ key. */
 export function matchesVj(titleVj: string | null | undefined, key: string) {
   if (!key) return true;
   return vjKey(titleVj) === key;
+}
+
+/** Most titles first, except Senior Paul who always leads. */
+export function byPopularity<T extends { key: string; count: number }>(vjs: T[]) {
+  const lead = (v: T) => (v.key === "senior paul" ? 1 : 0);
+  return [...vjs].sort((a, b) => lead(b) - lead(a) || b.count - a.count);
 }

@@ -8,7 +8,9 @@ import { Input } from "@/components/ui/input";
 import { getNaraboxCatalog, getNaraboxFirst, getNaraboxShowAvailability } from "@/lib/narabox.functions";
 import { compactMovieGrid, mixNewestFirst, naraboxToMixed, type MixedTitle, type NaraboxCard } from "@/lib/narabox";
 import { listAllEpisodes, listLuoTitles } from "@/lib/luo";
-import { availableVjs, matchesVj, vjInfo, vjKey } from "@/lib/vj";
+import { matchesVj, vjKey } from "@/lib/vj";
+import { HERO_GRID, HomeHero, type HeroCard } from "@/components/youku/HomeHero";
+import { VjRail } from "@/components/youku/VjRail";
 import { PosterFrame, PosterText } from "@/components/youku/PosterCard";
 
 type KindFilter = "all" | "movie" | "series";
@@ -77,17 +79,19 @@ export function NaraboxLibrary({ vj = "" }: { vj?: string }) {
     (t) => (kind === "all" || t.kind === kind) && matchesVj(t.vj, selectedVj) &&
       (!genre || t.genre.some((g) => g.toLowerCase().trim() === genre)) && t.title.toLowerCase().includes(q),
   );
-  const vjs = availableVjs(all);
-  // One pill per genre, whatever the spelling on the posters ("Action" / "ACTION").
+    // One pill per genre, whatever the spelling on the posters ("Action" / "ACTION").
   const genreNames = [...new Map(all.flatMap((t) => t.genre).map((g) => [g.toLowerCase().trim(), g])).values()]
     .sort((a, b) => a.localeCompare(b));
 
-  // Newest poster each VJ owns, so every tile shows its own artwork.
-  const vjArt = new Map<string, string>();
-  for (const t of all) {
-    const k = vjKey(t.vj);
-    if (k && t.poster && !vjArt.has(k)) vjArt.set(k, t.poster);
-  }
+  const slides: HeroCard[] = all.filter((t) => t.poster && vjKey(t.vj)).slice(0, 8).map((t) => ({
+    id: t.key,
+    title: t.title,
+    image: t.poster,
+    href: t.source === "upload" ? `/luganda/${t.id}` : `/luganda/vj/${t.naraboxKind}/${t.id}`,
+    vj: t.vj,
+    promo: false,
+    meta: [t.year, t.genre[0]].filter(Boolean).join(" · "),
+  }));
 
   const pending = !lists && (catalog.isPending || first.isPending);
   const failed = !lists && catalog.isError;
@@ -101,43 +105,8 @@ export function NaraboxLibrary({ vj = "" }: { vj?: string }) {
 
   return (
     <section className="mt-6 space-y-5">
-      <LugandaHero items={all.filter((t) => t.poster && vjKey(t.vj)).slice(0, 8)} />
-
-      <div className="space-y-2.5">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="text-base font-semibold text-foreground sm:text-lg">VJ</h2>
-          {selectedVj && (
-            <button type="button" onClick={() => setVj("")} className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
-              Show all VJs
-            </button>
-          )}
-        </div>
-        <div className="scrollbar-none flex gap-2 overflow-x-auto px-0.5 pb-1 pt-1.5 pr-3 sm:gap-3">
-          <VjTile
-            label="All VJs"
-            count={all.length}
-            art={all.find((t) => t.poster)?.poster ?? null}
-            gradient="from-zinc-500 via-zinc-400 to-zinc-600"
-            overlay="from-zinc-950/90 via-zinc-900/50 to-transparent"
-            glow="group-hover:shadow-[0_8px_30px_-6px_rgba(255,255,255,0.25)]"
-            selected={selectedVj === ""}
-            onPick={() => setVj("")}
-          />
-          {vjs.map((v) => (
-            <VjTile
-              key={v.key}
-              label={v.name}
-              count={v.count}
-              art={vjArt.get(v.key) ?? null}
-              gradient={v.gradient}
-              overlay={v.overlay}
-              glow={v.glow}
-              selected={selectedVj === v.key}
-              onPick={() => setVj(selectedVj === v.key ? "" : v.key)}
-            />
-          ))}
-        </div>
-      </div>
+      {slides.length ? <HomeHero slides={slides} /> : <div className={HERO_GRID}><div className="animate-pulse rounded-2xl bg-muted/40" /></div>}
+      <VjRail language="luganda" />
 
       <div className="space-y-2">
         <h2 className="text-base font-semibold text-foreground sm:text-lg">Genre</h2>
@@ -182,37 +151,6 @@ export function NaraboxLibrary({ vj = "" }: { vj?: string }) {
   );
 }
 
-/** One VJ card in the grid under the hero: its own artwork, name and title count. */
-function VjTile({ label, count, art, gradient, overlay, glow, selected, onPick }: {
-  label: string; count: number; art: string | null; gradient: string; overlay: string; glow: string;
-  selected: boolean; onPick: () => void;
-}) {
-  return (
-    <div
-      className={`w-[150px] shrink-0 rounded-[14px] bg-gradient-to-br p-[1.5px] transition-shadow duration-300 sm:w-[200px] sm:rounded-[16px] ${gradient} ${glow} ${selected ? "ring-2 ring-brand ring-offset-2 ring-offset-background" : ""}`}
-    >
-      <button
-        type="button"
-        onClick={onPick}
-        aria-pressed={selected}
-        className="group relative block aspect-[16/9] w-full overflow-hidden rounded-[12.5px] bg-card text-left sm:rounded-[14.5px]"
-      >
-        {art ? (
-          <img src={art} alt="" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover opacity-80 transition-transform duration-500 group-hover:scale-105" />
-        ) : (
-          <div className="absolute inset-0 bg-muted" />
-        )}
-        <div className={`absolute inset-0 bg-gradient-to-r ${overlay}`} />
-        <span className="absolute inset-0 flex items-center px-3 text-[12px] font-black uppercase leading-tight tracking-wide text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] sm:px-4 sm:text-[14px]">
-          {label}
-        </span>
-        <span className="absolute right-2 top-2 rounded-full bg-black/55 px-1.5 py-0.5 text-[10px] font-semibold text-white/90">
-          {count}
-        </span>
-      </button>
-    </div>
-  );
-}
 
 function GenrePill({ label, active, onPick }: { label: string; active: boolean; onPick: () => void }) {
   return (
@@ -255,56 +193,3 @@ function titleLink(item: MixedTitle) {
     : ({ to: "/luganda/vj/$kind/$id", params: { kind: item.naraboxKind ?? "movies", id: item.id } } as const);
 }
 
-/** Two wide slides per view with dots, auto-advancing unless paused or reduced motion. */
-function LugandaHero({ items }: { items: MixedTitle[] }) {
-  const pages = Math.ceil(items.length / 2);
-  const [page, setPage] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  useEffect(() => {
-    setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  }, []);
-  useEffect(() => {
-    if (!playing || pages < 2) return;
-    const id = setInterval(() => setPage((p) => (p + 1) % pages), 6000);
-    return () => clearInterval(id);
-  }, [playing, pages]);
-  if (!items.length) return null;
-  const slide = items.slice(page * 2, page * 2 + 2);
-  return (
-    <div aria-label="Featured Luganda titles" className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-2">
-        {slide.map((item, i) => {
-          const tag = vjInfo(item.vj);
-          return (
-            <Link key={item.key} {...titleLink(item)} className={`group relative block aspect-[16/8] overflow-hidden rounded-md bg-muted ${i === 1 ? "hidden sm:block" : ""}`}>
-              <img src={item.poster ?? ""} alt={item.title} className="size-full object-cover object-[center_25%] transition-transform duration-500 group-hover:scale-105" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4">
-                <div className="min-w-0">
-                  <p className="truncate text-base font-semibold text-white sm:text-lg">{item.title}</p>
-                  <div className="mt-1 flex items-center gap-2 text-sm text-white/80">
-                    {item.year && <span>{item.year}</span>}
-                    {tag && <span className={`truncate rounded px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-white bg-gradient-to-r ${tag.gradient}`}>{tag.name}</span>}
-                  </div>
-                </div>
-                <span className="shrink-0 bg-red-600 px-2 py-1 text-xs font-bold uppercase text-white">{item.kind === "series" ? "Series" : "Movie"}</span>
-              </div>
-            </Link>
-          );
-        })}
-      </div>
-      {pages > 1 && (
-        <div className="flex items-center justify-center gap-2">
-          {Array.from({ length: pages }, (_, i) => (
-            <button key={i} type="button" aria-label={`Show slide ${i + 1}`} aria-current={i === page}
-              onClick={() => { setPage(i); setPlaying(false); }}
-              className={`h-1 w-5 rounded-full transition ${i === page ? "bg-white" : "bg-white/30 hover:bg-white/60"}`} />
-          ))}
-          <button type="button" onClick={() => setPlaying((p) => !p)} aria-label={playing ? "Pause slides" : "Play slides"} className="ml-2 text-white/60 hover:text-white">
-            {playing ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}

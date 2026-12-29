@@ -94,16 +94,9 @@ async function developerPaymentState(order: DeveloperOrder, idToken: string) {
       const state = await depositStatus(internal);
       return { ...state, payload: state };
     }
-    const { DEFAULT_PAYMENT_BACKEND } = await import("./relworx");
-    const { fsGet } = await import("./developer-api");
-    const setting = await fsGet("app_settings/payment").catch(() => null);
-    const value = setting?.["value"] as { backend_url?: string } | undefined;
-    const backend = (value?.backend_url || DEFAULT_PAYMENT_BACKEND).replace(/\/+$/, "");
-    const res = await fetch(`${backend}/api/request-status?internal_reference=${encodeURIComponent(internal)}`, {
-      headers: { authorization: `Bearer ${idToken}`, accept: "application/json" }, signal: AbortSignal.timeout(20_000),
-    });
-    const payload = await res.json().catch(() => ({}));
-    if (!res.ok) return { status: "pending" as const, message: "Waiting for confirmation", payload };
+    const { callGateway } = await import("./hostherb.server");
+    const payload = await callGateway({ method: "GET", path: `/api/request-status?internal_reference=${encodeURIComponent(internal)}`, idToken }).catch(() => null);
+    if (!payload) return { status: "pending" as const, message: "Waiting for confirmation", payload };
     const { readStatus } = await import("./relworx");
     return { ...readStatus(payload), payload };
   }

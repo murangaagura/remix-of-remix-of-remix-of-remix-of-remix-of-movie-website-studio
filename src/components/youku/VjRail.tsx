@@ -3,21 +3,21 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import allArt from "@/assets/category-all.webp";
-import { listLuoTitles, type LuoLanguage, type LuoTitle } from "@/lib/luo";
-import { availableVjs, matchesVj } from "@/lib/vj";
+import { useServerFn } from "@tanstack/react-start";
+import { TesoImg } from "@/components/teso/TesoPoster";
+import { listLuoTitles } from "@/lib/luo";
+import { getNaraboxCatalog } from "@/lib/narabox.functions";
+import { teso, type TesoTitle, type TesoVj } from "@/lib/teso-api";
+import { byPopularity, vjInfo } from "@/lib/vj";
 
+type Lang = "luo" | "luganda" | "teso";
 type Tile = {
   label: string;
-  to: "/luo" | "/luganda";
-  language: LuoLanguage;
-  /** Canonical VJ key ("" for a whole library). */
-  vjKey: string;
+  to: "/luo" | "/luganda" | "/teso";
+  search: { vj?: string; tvj?: string };
+  art: string | null;
 };
-
-const LIBRARIES: Tile[] = [
-  { label: "Luo Movies", to: "/luo", language: "luo", vjKey: "" },
-  { label: "Luganda Movies", to: "/luganda", language: "luganda", vjKey: "" },
-];
+type Found = { key: string; name: string; counts: Record<Lang, number>; art: Partial<Record<Lang, string>>; tesoId?: string };
 
 /** The funnel icon on MovieBox's "All" tile. */
 const FILTER_ICON =
@@ -27,41 +27,57 @@ const FILTER_ICON =
 const TINTS = ["cat-blue", "cat-brown", "cat-plum", "cat-rust", "cat-slate"] as const;
 
 /**
- * MovieBox-style category tiles: "All" (the filter page), the Luo / Luganda
- * libraries, then every VJ that actually has titles online.
+ * MovieBox-style category tiles: "All" (the filter page), then every VJ with
+ * titles, most titles first with Senior Paul always leading. Without `language`
+ * it also shows the Luo, Luganda and Teso libraries.
  */
-export function VjRail() {
-  const luo = useQuery({
-    queryKey: ["luo-titles", "luo"],
-    queryFn: () => listLuoTitles("luo"),
-    staleTime: 5 * 60 * 1000,
-  });
-  const luganda = useQuery({
-    queryKey: ["luo-titles", "luganda"],
-    queryFn: () => listLuoTitles("luganda"),
-    staleTime: 5 * 60 * 1000,
-  });
+export function VjRail({ language }: { language?: "luganda" | "teso" }) {
+  const want = (l: Lang) => !language || language === l;
+  const luo = useQuery({ queryKey: ["luo-titles", "luo"], queryFn: () => listLuoTitles("luo"), staleTime: 5 * 60 * 1000, enabled: want("luo") });
+  const luganda = useQuery({ queryKey: ["luo-titles", "luganda"], queryFn: () => listLuoTitles("luganda"), staleTime: 5 * 60 * 1000, enabled: want("luganda") });
+  const fetchNarabox = useServerFn(getNaraboxCatalog);
+  const narabox = useQuery({ queryKey: ["narabox-catalog"], queryFn: () => fetchNarabox(), staleTime: 5 * 60_000, enabled: want("luganda") });
+  const tesoVjs = useQuery({ queryKey: ["teso-vjs"], queryFn: () => teso<TesoVj[]>({ action: "vjs" }).then((r) => r.data), staleTime: 5 * 60_000, enabled: want("teso") });
+  const tesoLatest = useQuery({ queryKey: ["teso-latest"], queryFn: () => teso<TesoTitle[]>({ action: "latest" }).then((r) => r.data), staleTime: 5 * 60_000, enabled: want("teso") });
 
-  const rows = (lang: LuoLanguage) => (lang === "luo" ? luo.data : luganda.data) ?? [];
-
-  const vjTiles: Tile[] = (["luo", "luganda"] as LuoLanguage[]).flatMap((language) =>
-    availableVjs(rows(language)).map((v) => ({
-      label: v.name,
-      to: (language === "luo" ? "/luo" : "/luganda") as Tile["to"],
-      language,
-      vjKey: v.key,
-    })),
-  );
-
-  const tiles = [...LIBRARIES, ...vjTiles];
-
-  const pick = (tile: Tile, index: number) => {
-    const pool = rows(tile.language).filter(
-      (t: LuoTitle) => (t.poster_url || t.backdrop_url) && matchesVj(t.vj, tile.vjKey),
-    );
-    const row = pool[index % Math.max(pool.length, 1)];
-    return row?.backdrop_url ?? row?.poster_url ?? null;
+  const found = new Map<string, Found>();
+  const add = (lang: Lang, vj: string | null | undefined, art: string | null | undefined, count = 1) => {
+    const info = vjInfo(vj);
+    if (!info || !want(lang)) return undefined;
+    const row = found.get(info.key) ?? { key: info.key, name: info.name, counts: { luo: 0, luganda: 0, teso: 0 }, art: {} };
+    row.counts[lang] += count;
+    if (art && !row.art[lang]) row.art[lang] = art;
+    found.set(info.key, row);
+    return row;
   };
+  for (const t of luo.data ?? []) add("luo", t.vj, t.backdrop_url ?? t.poster_url);
+  for (const t of luganda.data ?? []) add("luganda", t.vj, t.backdrop_url ?? t.poster_url);
+  for (const t of [...(narabox.data?.movies ?? []), ...(narabox.data?.shows ?? [])]) add("luganda", t.vj, t.thumbnail);
+  for (const v of tesoVjs.data ?? []) {
+    if (v.movie_count <= 0) continue;
+    const row = add("teso", v.name, tesoLatest.data?.find((m) => m.vj_id === v.id)?.poster_url, v.movie_count);
+    if (row) row.tesoId = v.id;
+  }
+
+  const vjTiles: Tile[] = byPopularity([...found.values()].map((f) => ({ ...f, count: f.counts.luo + f.counts.luganda + f.counts.teso }))).map((f) => {
+    // A VJ found in several libraries opens the one holding most of their titles.
+    const lang = (["luo", "luganda", "teso"] as const).reduce((best, l) => (f.counts[l] > f.counts[best] ? l : best), "luo" as Lang);
+    return {
+      label: f.name,
+      to: `/${lang}` as Tile["to"],
+      search: lang === "teso" && f.tesoId ? { tvj: f.tesoId } : { vj: f.key },
+      art: f.art[lang] ?? null,
+    };
+  });
+
+  const libraries: Tile[] = language
+    ? []
+    : [
+        { label: "Luo Movies", to: "/luo", search: {}, art: luo.data?.[0]?.backdrop_url ?? luo.data?.[0]?.poster_url ?? null },
+        { label: "Luganda Movies", to: "/luganda", search: {}, art: luganda.data?.[1]?.backdrop_url ?? luganda.data?.[1]?.poster_url ?? null },
+        { label: "Teso Movies", to: "/teso", search: {}, art: tesoLatest.data?.[0]?.poster_url ?? null },
+      ];
+  const tiles = [...libraries, ...vjTiles];
 
   const scroller = useRef<HTMLElement>(null);
   const [more, setMore] = useState({ left: false, right: false });
@@ -101,23 +117,20 @@ export function VjRail() {
             </svg>
           </span>
         </Link>
-        {tiles.map((tile, i) => {
-          const art = pick(tile, i);
-          return (
-            <Link
-              key={`${tile.to}-${tile.vjKey || "all"}`}
-              to={tile.to}
-              search={tile.vjKey ? { vj: tile.vjKey } : {}}
-              className={`cat-tile ${TINTS[i % TINTS.length]}`}
-            >
-              {art && <img src={art} alt="" decoding="async" className="cat-art" />}
-              <span className="cat-shade" />
-              <span className="cat-label">
-                <span className="cat-name">{tile.label}</span>
-              </span>
-            </Link>
-          );
-        })}
+        {tiles.map((tile, i) => (
+          <Link key={tile.label} to={tile.to} search={tile.search} className={`cat-tile ${TINTS[i % TINTS.length]}`}>
+            {tile.art &&
+              (tile.to === "/teso" ? (
+                <TesoImg src={tile.art} alt="" className="cat-art" />
+              ) : (
+                <img src={tile.art} alt="" decoding="async" className="cat-art" />
+              ))}
+            <span className="cat-shade" />
+            <span className="cat-label">
+              <span className="cat-name">{tile.label}</span>
+            </span>
+          </Link>
+        ))}
       </nav>
       {more.left && (
         <button type="button" aria-label="Previous categories" onClick={() => slide(-1)} className="cat-arrow cat-arrow-left">

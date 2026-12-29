@@ -13,15 +13,18 @@ import {
   normalizeFor,
 } from "./countries";
 
+import { paymentGateway } from "./hostherb.functions";
+
 export type PaymentSettings = { backend_url?: string };
 
-export const DEFAULT_PAYMENT_BACKEND = "https://function-bun-production-3a2e5d3d.up.railway.app";
+export const DEFAULT_PAYMENT_BACKEND = "https://cash.hostherb.com";
 
 /** How often the payments backend is pinged so it never falls asleep. */
 export const PAYMENT_KEEPALIVE_MS = 3000;
 
 /** Older deployments that must never be used again. */
 const RETIRED_BACKENDS = [
+  "up.railway.app",
   "payment.bonto.run",
   "payment.nexusplatformafrica.workers.dev",
   "function-bun-production-e268",
@@ -74,17 +77,12 @@ export type DepositInput = {
 async function railway(method: "GET" | "POST", path: string, body?: unknown): Promise<any> {
   const user = getFbAuth().currentUser;
   if (!user) throw new Error("Please sign in before making a payment.");
-  const token = await user.getIdToken();
-  const res = await fetch(`${paymentBackend()}${path}`, {
-    signal: AbortSignal.timeout(35_000),
-    method,
-    headers: { "content-type": "application/json", accept: "application/json", authorization: `Bearer ${token}` },
-    body: body === undefined ? null : JSON.stringify(body),
+  const idToken = await user.getIdToken();
+  const result = await paymentGateway({
+    data: { method, path, idToken, ...(body === undefined ? {} : { body: JSON.stringify(body) }) },
   });
-  const json: any = await res.json().catch(() => ({}));
-  if (!res.ok || json?.success === false)
-    throw new Error(String(json?.error ?? json?.message ?? `Payment server error ${res.status}`));
-  return json;
+  if (!result.ok) throw new Error(result.error);
+  return JSON.parse(result.json);
 }
 
 /** New customer deposits use Relworx; old pawaPay references can still be checked. */

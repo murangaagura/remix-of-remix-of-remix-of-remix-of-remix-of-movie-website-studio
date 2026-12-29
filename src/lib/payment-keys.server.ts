@@ -4,6 +4,7 @@
  * Never import this file from browser code.
  */
 const KEYS = {
+  HOSTHERB_APP_KEY: "NEXUS_2b8e5d1a9c4f7036e2a8b5d9c1f4073e",
   PAYPAL_CLIENT_SECRET: "ELxilLYIo3LwEHmBwlP4iywRwvWu8ga1wghgsmf32CVrGQrh3dnHqyGw7ViRrw8f0QfeARXNv5JTnHdx",
   WHOP_API_KEY: "apik_a7B96dbUuRBcx_C6537053_C_f926c25878435a800b9b0054db7e2d2b3bb9a51658fa185e4836940a06eb0b",
   WHOP_COMPANY_ID: "biz_k2ByTZwELx3wJk",

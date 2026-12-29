@@ -52,7 +52,7 @@ function LugandaPage() {
         <div className="relative h-[56px] lg:h-[76px]">
           <TopBar />
         </div>
-        <main className="px-3 pb-28 sm:px-4 lg:px-12 lg:pb-16">
+        <main className="px-3 pb-28 sm:px-4 lg:pl-12 lg:pr-4 lg:pb-16">
           <NaraboxLibrary key={vj} vj={vj} />
         </main>
       </div>
