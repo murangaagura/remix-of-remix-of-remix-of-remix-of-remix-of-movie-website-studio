@@ -60,11 +60,19 @@ const UNIT_MS: Record<string, number> = {
   week: 7 * 86_400_000,
   month: 30 * 86_400_000,
   year: 365 * 86_400_000,
+  // YouTube's short form beside a playing video: "3d ago", "1mo ago".
+  s: 1000,
+  m: 60_000,
+  h: 3_600_000,
+  d: 86_400_000,
+  w: 7 * 86_400_000,
+  mo: 30 * 86_400_000,
+  y: 365 * 86_400_000,
 };
 
-/** "7 hours ago" / "2 weeks ago" / "Streamed 3 days ago" -> milliseconds ago (null if unreadable). */
+/** "7 hours ago" / "2w ago" / "Streamed 3 days ago" -> milliseconds ago (null if unreadable). */
 export function agoToMs(text: string): number | null {
-  const m = /(\d+)\s*(second|minute|hour|day|week|month|year)s?\s+ago/i.exec(text);
+  const m = /(\d+)\s*(second|minute|hour|day|week|month|year|mo|[smhdwy])s?\s+ago/i.exec(text);
   return m ? Number(m[1]) * UNIT_MS[m[2]!.toLowerCase()]! : null;
 }
 
@@ -193,3 +201,74 @@ export function timeAgo(iso: string, now: number): string {
 
 /** Only real YouTube video IDs may be embedded. */
 export const isYtId = (id: string) => /^[\w-]{11}$/.test(id);
+
+export type YtDetails = { video: YtVideo; description: string; related: YtVideo[] };
+
+/** "3:55" -> 235, "1:02:03" -> 3723 (0 if unreadable). */
+const seconds = (clock: string) => (/^\d+(:\d{2})+$/.test(clock) ? clock.split(":").reduce((t, n) => t * 60 + Number(n), 0) : 0);
+/** Longer suggestions are mixes and films, not songs. */
+const LONGEST_SONG = 12 * 60;
+
+/** Reads YouTube's own watch-page data: the video's details and the videos suggested beside it. */
+export function parseYtNext(data: unknown, id: string, slugOf: (channelId: string) => string, now: number): YtDetails | null {
+  const root = (data as any)?.contents?.twoColumnWatchNextResults;
+  const parts: any[] = root?.results?.results?.contents ?? [];
+  const info = parts.find((p) => p?.videoPrimaryInfoRenderer)?.videoPrimaryInfoRenderer;
+  const more = parts.find((p) => p?.videoSecondaryInfoRenderer)?.videoSecondaryInfoRenderer;
+  const title = (info?.title?.runs ?? []).map((r: any) => String(r?.text ?? "")).join("").replace(/\s+/g, " ").trim();
+  if (!title) return null;
+  const owner = more?.owner?.videoOwnerRenderer?.title?.runs?.[0];
+  const day = /[A-Z][a-z]{2} \d{1,2}, \d{4}/.exec(String(info?.dateText?.simpleText ?? ""))?.[0];
+  const count = info?.viewCount?.videoViewCountRenderer;
+  const related: YtVideo[] = [];
+  const seen = new Set([id]);
+  for (const item of root?.secondaryResults?.secondaryResults?.results ?? []) {
+    const l = item?.lockupViewModel;
+    const m = l?.metadata?.lockupMetadataViewModel;
+    const rows: any[] = m?.metadata?.contentMetadataViewModel?.metadataRows ?? [];
+    const facts: any[] = rows.slice(1).flatMap((r) => r?.metadataParts ?? []);
+    const name = String(m?.title?.content ?? "").replace(/\s+/g, " ").trim();
+    const length = (l?.contentImage?.thumbnailViewModel?.overlays ?? [])
+      .flatMap((o: any) => o?.thumbnailBottomOverlayViewModel?.badges ?? [])
+      .map((b: any) => seconds(String(b?.thumbnailBadgeViewModel?.text ?? "")))
+      .find((n: number) => n > 0);
+    if (typeof l?.contentId !== "string" || !isYtId(l.contentId) || seen.has(l.contentId) || !name || !length || length > LONGEST_SONG) continue;
+    seen.add(l.contentId);
+    const ago = facts.map((f) => agoToMs(String(f?.text?.content ?? ""))).find((x) => x != null);
+    const viewed = facts.find((f) => /views/i.test(`${f?.text?.content} ${f?.accessibilityLabel}`));
+    related.push({
+      id: l.contentId,
+      title: name,
+      published: ago != null ? new Date(now - ago).toISOString() : "",
+      views: viewsFromText(`${String(viewed?.text?.content ?? "").replace(/\s*views?/i, "")} views`),
+      thumbnail: `https://i.ytimg.com/vi/${l.contentId}/hqdefault.jpg`,
+      artist: String(rows[0]?.metadataParts?.[0]?.text?.content ?? ""),
+      artistSlug: "",
+    });
+  }
+  return {
+    video: {
+      id,
+      title,
+      published: day ? new Date(`${day} UTC`).toISOString() : "",
+      views: Number(count?.originalViewCount) || viewsFromText(String(count?.viewCount?.simpleText ?? "")),
+      thumbnail: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+      artist: String(owner?.text ?? ""),
+      artistSlug: slugOf(String(owner?.navigationEndpoint?.browseEndpoint?.browseId ?? "")),
+    },
+    description: String(more?.attributedDescription?.content ?? "").trim().slice(0, 1500),
+    related,
+  };
+}
+
+/** Readable play-page address: the song's name followed by its YouTube id. */
+export function musicSlug(v: { id: string; title: string }): string {
+  const name = v.title.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 70).replace(/^-+|-+$/g, "");
+  return name ? `${name}-${v.id}` : v.id;
+}
+
+/** The YouTube id at the end of a play-page address, or null. */
+export function musicIdFromSlug(slug: string): string | null {
+  const id = slug.slice(-11);
+  return isYtId(id) && (slug.length === 11 || slug.at(-12) === "-") ? id : null;
+}

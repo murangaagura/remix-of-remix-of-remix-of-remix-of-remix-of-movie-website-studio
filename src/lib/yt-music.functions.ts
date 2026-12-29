@@ -1,7 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { MUSIC_SERVER_KEY } from "./music-server";
+import { readStoredAddress } from "./movie-relay";
 import { TOP_ARTISTS, artistBySlug, type TopArtist } from "./ug-artists";
-import { cleanVideos, newReleases, parseYtBrowse, parseYtFeed, parseYtSearch, trendingNow, type YtVideo } from "./yt-music-rules";
+import { cleanVideos, isYtId, newReleases, parseYtBrowse, parseYtFeed, parseYtNext, parseYtSearch, trendingNow, type YtDetails, type YtVideo } from "./yt-music-rules";
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36";
 
@@ -116,4 +118,35 @@ export const searchYtMusic = createServerFn({ method: "GET" })
       console.error("YouTube music search failed", e);
       return { videos: [], error: "YouTube search didn't answer. Please try again." };
     }
+  });
+
+export type MusicPage = YtDetails & { server: string | null };
+
+/** Last known music server address, so a failed settings read doesn't switch the player off. */
+let server: { at: number; value: string | null } | null = null;
+async function musicServer(): Promise<string | null> {
+  if (server && Date.now() - server.at < 60_000) return server.value;
+  const value = (await readStoredAddress(MUSIC_SERVER_KEY)) ?? server?.value ?? null;
+  server = { at: Date.now(), value };
+  return value;
+}
+
+/** Everything the music play page needs; null when the video doesn't exist. */
+export const getMusicPage = createServerFn({ method: "GET" })
+  .inputValidator((d: unknown) => z.object({ id: z.string().max(20) }).parse(d))
+  .handler(async ({ data }): Promise<MusicPage | null> => {
+    if (!isYtId(data.id)) return null;
+    const [res, address] = await Promise.all([
+      fetch("https://www.youtube.com/youtubei/v1/next?prettyPrint=false", {
+        method: "POST",
+        headers: { "user-agent": UA, "content-type": "application/json" },
+        body: JSON.stringify({ context: { client: { clientName: "WEB", clientVersion: "2.20250101.00.00", hl: "en", gl: "UG" } }, videoId: data.id }),
+        signal: AbortSignal.timeout(15000),
+      }),
+      musicServer(),
+    ]);
+    if (res.status === 400 || res.status === 404) return null;
+    if (!res.ok) throw new Error(`YouTube answered ${res.status}`);
+    const page = parseYtNext(await res.json(), data.id, (channel) => TOP_ARTISTS.find((a) => a.channelId === channel)?.slug ?? "", Date.now());
+    return page && { ...page, server: address };
   });

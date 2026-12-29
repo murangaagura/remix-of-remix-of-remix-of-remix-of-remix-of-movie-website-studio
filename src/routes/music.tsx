@@ -11,7 +11,7 @@ import { ArtistOnboard } from "@/components/music/ArtistOnboard";
 import { UploadSong } from "@/components/music/UploadSong";
 import { MusicPlayer } from "@/components/music/MusicPlayer";
 import { TrackCover } from "@/components/music/TrackCover";
-import { TopArtistsRow, VideoCard, VideoModal, VideoRow } from "@/components/music/UgVideo";
+import { TopArtistsRow, VideoCard, VideoRow } from "@/components/music/UgVideo";
 import { useAuth } from "@/hooks/useAuth";
 import { activeHeroSlides, getArtist, kindOf, listArtists, listPublicTracks, trackCover, type Track } from "@/lib/music";
 import { listOpenUgandanTracks } from "@/lib/open-music";
@@ -19,7 +19,7 @@ import { isOpenTrack, mergeMusic } from "@/lib/open-music-rules";
 import { getUgMusic } from "@/lib/ug-music.functions";
 import { TOP_ARTISTS } from "@/lib/ug-music-rules";
 import { getUgVideos, searchYtMusic } from "@/lib/yt-music.functions";
-import type { YtVideo } from "@/lib/yt-music-rules";
+import { musicSlug } from "@/lib/yt-music-rules";
 
 export const Route = createFileRoute("/music")({
   validateSearch: (search: Record<string, unknown>): { q?: string } => {
@@ -85,7 +85,6 @@ function MusicPage() {
     retry: 1,
   });
   const ugVideos = useQuery({ queryKey: ["music-ug-videos"], queryFn: () => getUgVideos(), staleTime: 30 * 60_000, retry: 2 });
-  const [video, setVideo] = useState<YtVideo | null>(null);
   const heroSlides = useQuery({ queryKey: ["music-hero-active"], queryFn: activeHeroSlides, refetchInterval: 60_000 });
   const artist = useQuery({ queryKey: ["artist", user?.id], enabled: !!user, queryFn: () => getArtist(user!.id) });
   const artists = useQuery({ queryKey: ["music-artists"], queryFn: listArtists, staleTime: 60_000 });
@@ -97,14 +96,7 @@ function MusicPage() {
     setOnboard(true);
   };
 
-  const playSong = (t: Track) => {
-    setVideo(null);
-    setPlaying(t);
-  };
-  const playVideo = (v: YtVideo) => {
-    setPlaying(null);
-    setVideo(v);
-  };
+  const playSong = setPlaying;
 
   const uploads = tracks.data ?? [];
   const ugSongs = (ugMusic.data?.songs ?? []) as Track[];
@@ -122,7 +114,7 @@ function MusicPage() {
       return [{ id: `paid-${slide.id}`, title: slide.title, image, href: slide.link ?? "#", onSelect: track ? () => playSong(track) : undefined, promo: true, meta: slide.stage_name ?? "" }];
     }),
     ...uploads.filter((t) => t.cover_url).slice(0, 3).map((t): HeroCard => ({ id: `up-${t.id}`, title: t.title, image: trackCover(t), href: "#", onSelect: () => playSong(t), promo: false, meta: `${t.stage_name} · New release` })),
-    ...(ugVideos.data?.trending ?? []).slice(0, 8).map((v): HeroCard => ({ id: `yt-${v.id}`, title: songName(v.title), image: v.thumbnail, picture: <WideThumb id={v.id} />, href: "#", onSelect: () => playVideo(v), promo: false, meta: `${v.artist} · ${v.title}` })),
+    ...(ugVideos.data?.trending ?? []).slice(0, 8).map((v): HeroCard => ({ id: `yt-${v.id}`, title: songName(v.title), image: v.thumbnail, picture: <WideThumb id={v.id} />, href: `/music/${musicSlug(v)}`, musicSlug: musicSlug(v), promo: false, meta: `${v.artist} · ${v.title}` })),
   ];
 
   return (
@@ -169,7 +161,7 @@ function MusicPage() {
                 <p className="rounded-2xl bg-card py-10 text-center text-sm text-muted-foreground ring-1 ring-border">No songs found for “{q}”.</p>
               ) : (
                 <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
-                  {found.data!.videos.map((v) => <VideoCard key={v.id} video={v} onPlay={playVideo} />)}
+                  {found.data!.videos.map((v) => <VideoCard key={v.id} video={v} />)}
                 </div>
               )}
             </section>
@@ -177,9 +169,9 @@ function MusicPage() {
 
           <TopArtistsRow />
 
-          <VideoRow title="Trending in Uganda right now" icon={<Flame className="size-5 text-primary" />} videos={ugVideos.data?.trending ?? []} loading={ugVideos.isLoading} ranked onPlay={playVideo} />
+          <VideoRow title="Trending in Uganda right now" icon={<Flame className="size-5 text-primary" />} videos={ugVideos.data?.trending ?? []} loading={ugVideos.isLoading} ranked />
 
-          <VideoRow title="New this month" icon={<Sparkles className="size-5 text-primary" />} videos={ugVideos.data?.fresh ?? []} loading={ugVideos.isLoading} onPlay={playVideo} />
+          <VideoRow title="New this month" icon={<Sparkles className="size-5 text-primary" />} videos={ugVideos.data?.fresh ?? []} loading={ugVideos.isLoading} />
 
           <TrendingRow title="New songs to download" tracks={newSongs} loading={ugMusic.isLoading} onPlay={playSong} />
 
@@ -251,7 +243,6 @@ function MusicPage() {
         </main>
       </div>
       {playing && <MusicPlayer track={playing} userId={user?.id} onClose={() => setPlaying(null)} />}
-      <VideoModal video={video} onClose={() => setVideo(null)} />
       <MobileNav />
       <AuthModal open={authOpen} onOpenChange={setAuthOpen} />
       {user && (

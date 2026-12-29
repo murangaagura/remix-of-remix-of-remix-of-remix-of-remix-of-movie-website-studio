@@ -1318,6 +1318,7 @@ img { -webkit-user-drag: none; }
 .pskin-bar.px-4 { gap: 8px; }
 .pskin-menu { position: absolute; top: 44px; right: 0; min-width: 120px; padding: 6px; border-radius: 12px; background: var(--player-glass); backdrop-filter: blur(16px); }
 .pskin-menu-item { display: block; width: 100%; padding: 6px 12px; border-radius: 8px; text-align: left; font-size: 13px; }
+.pskin-menu-line { height: 1px; margin: 6px 8px; background: var(--player-rail); }
 .pskin-menu-item:hover { background: var(--player-rail); }
 .pskin-menu-item[aria-checked="true"] { color: var(--player-accent); font-weight: 700; }
 @media (max-width: 640px) {

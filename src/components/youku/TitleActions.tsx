@@ -28,6 +28,8 @@ type Props = {
   season?: number | undefined;
   episode?: number | undefined;
   seasons?: { season: number; episodes: number }[] | undefined;
+  /** Opens the page's own download window instead of the movie one. */
+  onDownload?: (() => void) | undefined;
 };
 
 const round = "relative grid size-[42px] shrink-0 place-items-center rounded-full transition-colors";
@@ -47,6 +49,7 @@ export function TitleActions({
   season,
   episode,
   seasons,
+  onDownload,
 }: Props) {
   const [panel, setPanel] = useState<"synopsis" | "comments" | null>(null);
   const [liked, setLiked] = useState(false);
@@ -162,7 +165,7 @@ export function TitleActions({
 
         <button
           type="button"
-          onClick={() => setDownloadOpen(true)}
+          onClick={() => (onDownload ? onDownload() : setDownloadOpen(true))}
           data-tour="download"
           aria-label="Download"
           title="Download"

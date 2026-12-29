@@ -53,6 +53,7 @@ import { Route as LugandaIdRouteImport } from './routes/luganda.$id'
 import { Route as LuoIndexRouteImport } from './routes/luo.index'
 import { Route as LuoIdRouteImport } from './routes/luo.$id'
 import { Route as MusicArtistSlugRouteImport } from './routes/music-artist.$slug'
+import { Route as MusicSlugRouteImport } from './routes/music_.$slug'
 import { Route as PayIdRouteImport } from './routes/pay.$id'
 import { Route as TesoIndexRouteImport } from './routes/teso.index'
 import { Route as TesoIdRouteImport } from './routes/teso.$id'
@@ -297,6 +298,11 @@ const MusicArtistSlugRoute = MusicArtistSlugRouteImport.update({
   path: '/music-artist/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MusicSlugRoute = MusicSlugRouteImport.update({
+  id: '/music_/$slug',
+  path: '/music/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PayIdRoute = PayIdRouteImport.update({
   id: '/pay/$id',
   path: '/pay/$id',
@@ -447,6 +453,7 @@ export interface FileRoutesByFullPath {
   '/luganda/$id': typeof LugandaIdRoute
   '/luo/$id': typeof LuoIdRoute
   '/music-artist/$slug': typeof MusicArtistSlugRoute
+  '/music/$slug': typeof MusicSlugRoute
   '/pay/$id': typeof PayIdRoute
   '/teso/$id': typeof TesoIdRoute
   '/watch/$id': typeof WatchIdRoute
@@ -513,6 +520,7 @@ export interface FileRoutesByTo {
   '/luganda/$id': typeof LugandaIdRoute
   '/luo/$id': typeof LuoIdRoute
   '/music-artist/$slug': typeof MusicArtistSlugRoute
+  '/music/$slug': typeof MusicSlugRoute
   '/pay/$id': typeof PayIdRoute
   '/teso/$id': typeof TesoIdRoute
   '/watch/$id': typeof WatchIdRoute
@@ -581,6 +589,7 @@ export interface FileRoutesById {
   '/luganda/$id': typeof LugandaIdRoute
   '/luo/$id': typeof LuoIdRoute
   '/music-artist/$slug': typeof MusicArtistSlugRoute
+  '/music_/$slug': typeof MusicSlugRoute
   '/pay/$id': typeof PayIdRoute
   '/teso/$id': typeof TesoIdRoute
   '/watch/$id': typeof WatchIdRoute
@@ -650,6 +659,7 @@ export interface FileRouteTypes {
     | '/luganda/$id'
     | '/luo/$id'
     | '/music-artist/$slug'
+    | '/music/$slug'
     | '/pay/$id'
     | '/teso/$id'
     | '/watch/$id'
@@ -716,6 +726,7 @@ export interface FileRouteTypes {
     | '/luganda/$id'
     | '/luo/$id'
     | '/music-artist/$slug'
+    | '/music/$slug'
     | '/pay/$id'
     | '/teso/$id'
     | '/watch/$id'
@@ -783,6 +794,7 @@ export interface FileRouteTypes {
     | '/luganda/$id'
     | '/luo/$id'
     | '/music-artist/$slug'
+    | '/music_/$slug'
     | '/pay/$id'
     | '/teso/$id'
     | '/watch/$id'
@@ -850,6 +862,7 @@ export interface RootRouteChildren {
   LugandaIdRoute: typeof LugandaIdRoute
   LuoIdRoute: typeof LuoIdRoute
   MusicArtistSlugRoute: typeof MusicArtistSlugRoute
+  MusicSlugRoute: typeof MusicSlugRoute
   PayIdRoute: typeof PayIdRoute
   TesoIdRoute: typeof TesoIdRoute
   WatchIdRoute: typeof WatchIdRoute
@@ -1185,6 +1198,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MusicArtistSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/music_/$slug': {
+      id: '/music_/$slug'
+      path: '/music/$slug'
+      fullPath: '/music/$slug'
+      preLoaderRoute: typeof MusicSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pay/$id': {
       id: '/pay/$id'
       path: '/pay/$id'
@@ -1389,6 +1409,7 @@ const rootRouteChildren: RootRouteChildren = {
   LugandaIdRoute: LugandaIdRoute,
   LuoIdRoute: LuoIdRoute,
   MusicArtistSlugRoute: MusicArtistSlugRoute,
+  MusicSlugRoute: MusicSlugRoute,
   PayIdRoute: PayIdRoute,
   TesoIdRoute: TesoIdRoute,
   WatchIdRoute: WatchIdRoute,

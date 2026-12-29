@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agoToMs, formatViews, isMusicVideo, newReleases, parseYtBrowse, parseYtFeed, trendingNow, viewsFromText, type YtVideo } from "@/lib/yt-music-rules";
+import { agoToMs, formatViews, isMusicVideo, musicIdFromSlug, musicSlug, parseYtNext, newReleases, parseYtBrowse, parseYtFeed, trendingNow, viewsFromText, type YtVideo } from "@/lib/yt-music-rules";
 import { TOP_ARTISTS } from "@/lib/ug-artists";
 
 const NOW = Date.parse("2026-10-24T12:00:00Z");
@@ -85,5 +85,34 @@ describe("YouTube music search results", () => {
     expect(out).toHaveLength(1);
     expect(out[0]).toMatchObject({ id: "abcdefghijk", title: "Eddy Kenzo - Sitya Loss", artist: "Eddy Kenzo", views: 1_200_000, artistSlug: "" });
     expect(out[0]?.published).toBe("2026-12-27T00:00:00.000Z");
+  });
+
+  it("a play page address always leads back to the same video", () => {
+    for (const id of ["kJQP7kiw5Fk", "-abc_DEF-12", "_-_-_-_-_-_"]) {
+      expect(musicIdFromSlug(musicSlug({ id, title: "Sheebah – Nkwatá (Official Video)" }))).toBe(id);
+      expect(musicIdFromSlug(id)).toBe(id);
+    }
+    expect(musicIdFromSlug("sheebah")).toBeNull();
+    expect(musicIdFromSlug("notavalidaddress")).toBeNull();
+  });
+
+  it("suggests songs beside a video, not hour-long mixes", () => {
+    const side = (id: string, title: string, length: string) => ({ lockupViewModel: {
+      contentId: id,
+      contentImage: { thumbnailViewModel: { overlays: [{ thumbnailBottomOverlayViewModel: { badges: [{ thumbnailBadgeViewModel: { text: length } }] } }] } },
+      metadata: { lockupMetadataViewModel: { title: { content: title }, metadata: { contentMetadataViewModel: { metadataRows: [
+        { metadataParts: [{ text: { content: "Azawi" } }] },
+        { metadataParts: [{ text: { content: "45K" }, accessibilityLabel: "45 thousand views" }, { text: { content: "1mo ago" } }] },
+      ] } } } },
+    } });
+    const page = parseYtNext({ contents: { twoColumnWatchNextResults: {
+      results: { results: { contents: [
+        { videoPrimaryInfoRenderer: { title: { runs: [{ text: "Sheebah - Song" }] }, viewCount: { videoViewCountRenderer: { originalViewCount: "1200" } }, dateText: { simpleText: "Premiered Aug 7, 2026" } } },
+        { videoSecondaryInfoRenderer: { owner: { videoOwnerRenderer: { title: { runs: [{ text: "Sheebah", navigationEndpoint: { browseEndpoint: { browseId: "UC1" } } }] } } } } },
+      ] } },
+      secondaryResults: { secondaryResults: { results: [side("aaaaaaaaaaa", "Mix 2026", "3:09:32"), side("bbbbbbbbbbb", "Song B", "3:55")] } },
+    } } }, "ccccccccccc", (c) => (c === "UC1" ? "sheebah" : ""), NOW);
+    expect(page?.video).toMatchObject({ title: "Sheebah - Song", views: 1200, artistSlug: "sheebah", published: "2026-08-07T00:00:00.000Z" });
+    expect(page?.related).toEqual([expect.objectContaining({ id: "bbbbbbbbbbb", artist: "Azawi", views: 45_000, published: new Date(NOW - 30 * 86_400_000).toISOString() })]);
   });
 });

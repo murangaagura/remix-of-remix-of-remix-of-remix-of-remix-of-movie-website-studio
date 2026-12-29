@@ -10,6 +10,8 @@ export type HeroCard = {
   /** Own picture element, for sources that need a fallback loader. */
   picture?: ReactNode;
   watchId?: string | undefined;
+  /** Music play page address. */
+  musicSlug?: string | undefined;
   href: string;
   /** Plays in place instead of opening a page. */
   onSelect?: (() => void) | undefined;
@@ -153,6 +155,12 @@ function HeroLink({ card, children, className, tabIndex }: { card: HeroCard; chi
   if (card.watchId)
     return (
       <Link to="/watch/$id" params={{ id: card.watchId }} className={className} tabIndex={tabIndex} aria-label={card.title}>
+        {children}
+      </Link>
+    );
+  if (card.musicSlug)
+    return (
+      <Link to="/music/$slug" params={{ slug: card.musicSlug }} className={className} tabIndex={tabIndex} aria-label={card.title}>
         {children}
       </Link>
     );

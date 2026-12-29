@@ -7,8 +7,8 @@
 export const DEFAULT_MOVIE_RELAY = "https://relaymoviemaxv1.netlify.app";
 export const MOVIE_RELAY_KEY = "movie_relay";
 
-const FIRESTORE_DOC =
-  "https://firestore.googleapis.com/v1/projects/movie-max-2027/databases/(default)/documents/app_settings/movie_relay?key=AIzaSyDVu1ryClgUQ-Jiu3pmGUpg6IGk9n7PnZE";
+const settingDoc = (key: string) =>
+  `https://firestore.googleapis.com/v1/projects/movie-max-2027/databases/(default)/documents/app_settings/${key}?key=AIzaSyDVu1ryClgUQ-Jiu3pmGUpg6IGk9n7PnZE`;
 const CACHE_MS = 60_000;
 
 /** Returns a clean https origin (no trailing slash) or null when invalid. */
@@ -32,11 +32,12 @@ export function relayRequestUrl(relay: string, target: string) {
 let cached: { value: string; at: number } | null = null;
 let inflight: Promise<string> | null = null;
 
-async function readStoredRelay(): Promise<string | null> {
+/** An https address saved by an admin in `app_settings/<key>`, or null when missing or unreachable. */
+export async function readStoredAddress(key: string): Promise<string | null> {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 2500);
   try {
-    const res = await fetch(FIRESTORE_DOC, { signal: ctrl.signal });
+    const res = await fetch(settingDoc(key), { signal: ctrl.signal });
     if (!res.ok) return null;
     const json = (await res.json()) as { fields?: { value?: { stringValue?: string; mapValue?: unknown } } };
     return normalizeRelayUrl(json.fields?.value?.stringValue);
@@ -51,7 +52,7 @@ async function readStoredRelay(): Promise<string | null> {
 export async function getMovieRelay(): Promise<string> {
   if (cached && Date.now() - cached.at < CACHE_MS) return cached.value;
   if (!inflight) {
-    inflight = readStoredRelay()
+    inflight = readStoredAddress(MOVIE_RELAY_KEY)
       .then((stored) => {
         const value = stored ?? cached?.value ?? DEFAULT_MOVIE_RELAY;
         cached = { value, at: Date.now() };

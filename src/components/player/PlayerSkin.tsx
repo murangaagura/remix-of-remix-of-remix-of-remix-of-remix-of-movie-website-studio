@@ -7,6 +7,9 @@ import { ListVideo, Maximize, Minimize, Pause, Play, Settings, SkipBack, SkipFor
 
 export type SkinAction = { key: string; label: string; icon: ReactNode; onClick: () => void; active?: boolean };
 
+/** Picture sizes the viewer can switch between, shown in the settings menu. */
+export type SkinQuality = { items: { key: string; label: string }[]; active: string; onPick: (key: string) => void };
+
 const RATES = [0.5, 0.75, 1, 1.25, 1.5, 2];
 const HIDE_MS = 3000;
 
@@ -28,6 +31,7 @@ export function PlayerSkin({
   onNext,
   onMore,
   actions = [],
+  quality,
 }: {
   video: RefObject<HTMLVideoElement | null>;
   /** Element that goes full screen (the video plus these controls). */
@@ -39,6 +43,7 @@ export function PlayerSkin({
   onNext?: (() => void) | undefined;
   onMore?: (() => void) | undefined;
   actions?: SkinAction[];
+  quality?: SkinQuality | undefined;
 }) {
   const [paused, setPaused] = useState(true);
   const [time, setTime] = useState(0);
@@ -116,11 +121,19 @@ export function PlayerSkin({
         </button>
         {!live && (
           <div className="relative">
-            <button type="button" className="pskin-icon" aria-label="Playback speed" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
+            <button type="button" className="pskin-icon" aria-label={quality ? "Speed and quality" : "Playback speed"} aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
               <Settings className="size-5" />
             </button>
             {menu && (
-              <ul className="pskin-menu" role="menu" aria-label="Playback speed">
+              <ul className="pskin-menu" role="menu" aria-label={quality ? "Speed and quality" : "Playback speed"}>
+                {quality?.items.map((q) => (
+                  <li key={q.key}>
+                    <button type="button" role="menuitemradio" aria-checked={q.key === quality.active} className="pskin-menu-item" onClick={() => { quality.onPick(q.key); setMenu(false); }}>
+                      {q.label}
+                    </button>
+                  </li>
+                ))}
+                {quality && <li role="separator" className="pskin-menu-line" />}
                 {RATES.map((r) => (
                   <li key={r}>
                     <button type="button" role="menuitemradio" aria-checked={r === rate} className="pskin-menu-item" onClick={() => { const v = video.current; if (v) v.playbackRate = r; setMenu(false); }}>

@@ -1,49 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { BadgeCheck, Play } from "lucide-react";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { TOP_ARTISTS } from "@/lib/ug-artists";
-import { formatViews, isYtId, timeAgo, type YtVideo } from "@/lib/yt-music-rules";
+import { formatViews, musicSlug, timeAgo, type YtVideo } from "@/lib/yt-music-rules";
 
-/** Plays an official music video in a floating window. */
-export function VideoModal({ video, onClose }: { video: YtVideo | null; onClose: () => void }) {
+/** A music video; opens its play page. */
+export function VideoCard({ video, rank, className = "" }: { video: YtVideo; rank?: number | undefined; className?: string }) {
   return (
-    <Dialog open={!!video} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-4xl gap-3 border-border bg-card p-3 sm:p-4">
-        {video && isYtId(video.id) && (
-          <>
-            <div className="aspect-video overflow-hidden rounded-xl bg-muted">
-              <iframe
-                src={`https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1&rel=0&playsinline=1`}
-                title={video.title}
-                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                allowFullScreen
-                className="size-full"
-              />
-            </div>
-            <div className="pr-8">
-              <DialogTitle className="line-clamp-2 text-base font-bold leading-snug">{video.title}</DialogTitle>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {video.artistSlug ? (
-                  <Link to="/music-artist/$slug" params={{ slug: video.artistSlug }} onClick={onClose} className="font-semibold text-foreground hover:underline">
-                    {video.artist}
-                  </Link>
-                ) : (
-                  <span className="font-semibold text-foreground">{video.artist}</span>
-                )}
-                {" · "}
-                {[formatViews(video.views), timeAgo(video.published, Date.now())].filter(Boolean).join(" · ")}
-              </p>
-            </div>
-          </>
-        )}
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-export function VideoCard({ video, rank, onPlay, className = "" }: { video: YtVideo; rank?: number | undefined; onPlay: (v: YtVideo) => void; className?: string }) {
-  return (
-    <button onClick={() => onPlay(video)} className={`group min-w-0 text-left ${className}`}>
+    <Link to="/music/$slug" params={{ slug: musicSlug(video) }} className={`group block min-w-0 text-left ${className}`}>
       <div className="relative aspect-video overflow-hidden rounded-xl bg-muted">
         <img src={video.thumbnail} alt={video.title} loading="lazy" className="size-full object-cover transition-transform duration-300 group-hover:scale-105" />
         {rank != null && (
@@ -58,7 +21,7 @@ export function VideoCard({ video, rank, onPlay, className = "" }: { video: YtVi
       <p className="truncate text-xs text-muted-foreground">
         {[video.artist, formatViews(video.views), timeAgo(video.published, Date.now())].filter(Boolean).join(" · ")}
       </p>
-    </button>
+    </Link>
   );
 }
 
@@ -69,14 +32,12 @@ export function VideoRow({
   videos,
   loading,
   ranked,
-  onPlay,
 }: {
   title: string;
   icon: React.ReactNode;
   videos: YtVideo[];
   loading: boolean;
   ranked?: boolean;
-  onPlay: (v: YtVideo) => void;
 }) {
   if (!loading && videos.length === 0) return null;
   return (
@@ -88,7 +49,7 @@ export function VideoRow({
       <div className="-mx-3 flex gap-3 overflow-x-auto px-3 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0">
         {loading
           ? Array.from({ length: 6 }, (_, i) => <div key={i} className="aspect-video w-60 shrink-0 animate-pulse rounded-xl bg-muted sm:w-72" />)
-          : videos.map((v, i) => <VideoCard key={v.id} video={v} rank={ranked ? i + 1 : undefined} onPlay={onPlay} className="w-60 shrink-0 sm:w-72" />)}
+          : videos.map((v, i) => <VideoCard key={v.id} video={v} rank={ranked ? i + 1 : undefined} className="w-60 shrink-0 sm:w-72" />)}
       </div>
     </section>
   );

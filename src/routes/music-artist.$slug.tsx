@@ -7,7 +7,7 @@ import { TopBar } from "@/components/youku/TopBar";
 import { MobileNav } from "@/components/youku/MobileNav";
 import { MusicPlayer } from "@/components/music/MusicPlayer";
 import { TrackCover } from "@/components/music/TrackCover";
-import { VideoCard, VideoModal } from "@/components/music/UgVideo";
+import { VideoCard } from "@/components/music/UgVideo";
 import { useAuth } from "@/hooks/useAuth";
 import { artistBySlug } from "@/lib/ug-artists";
 import { getUgArtistSongs } from "@/lib/ug-music.functions";
@@ -54,15 +54,9 @@ function ArtistPage() {
   const artist = artistBySlug(slug)!;
   const { user } = useAuth();
   const [playing, setPlaying] = useState<Track | null>(null);
-  const [video, setVideo] = useState<YtVideo | null>(null);
   const videos = useQuery({ queryKey: ["artist-videos", slug], queryFn: () => getArtistVideos({ data: { slug } }), staleTime: 30 * 60_000 });
   const songs = useQuery({ queryKey: ["artist-songs", slug], queryFn: () => getUgArtistSongs({ data: { slug } }), staleTime: 30 * 60_000, retry: 2 });
   const songList = (songs.data ?? []) as Track[];
-
-  const playVideo = (v: YtVideo) => {
-    setPlaying(null);
-    setVideo(v);
-  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -88,7 +82,7 @@ function ArtistPage() {
                   {songs.data ? ` · ${songList.length} songs` : ""}
                 </p>
                 {songList[0] && (
-                  <button onClick={() => { setVideo(null); setPlaying(songList[0]!); }} className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 font-bold text-primary-foreground">
+                  <button onClick={() => { setPlaying(songList[0]!); }} className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 font-bold text-primary-foreground">
                     <Play className="size-4 fill-current" /> Play newest song
                   </button>
                 )}
@@ -96,7 +90,7 @@ function ArtistPage() {
             </div>
           </header>
 
-          <VideoGrid title="Latest releases" icon={<Sparkles className="size-5 text-primary" />} videos={videos.data?.latest ?? []} loading={videos.isLoading} onPlay={playVideo} />
+          <VideoGrid title="Latest releases" icon={<Sparkles className="size-5 text-primary" />} videos={videos.data?.latest ?? []} loading={videos.isLoading} />
 
           <section className="mt-10">
             <div className="mb-3 flex items-center gap-2">
@@ -112,7 +106,7 @@ function ArtistPage() {
                 {songList.map((t, i) => (
                   <li key={t.id} className={`flex items-center gap-3 px-3 py-2.5 ${playing?.id === t.id ? "bg-muted" : ""}`}>
                     <span className="w-6 shrink-0 text-center text-xs font-bold text-muted-foreground">{i + 1}</span>
-                    <button onClick={() => { setVideo(null); setPlaying(t); }} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                    <button onClick={() => { setPlaying(t); }} className="flex min-w-0 flex-1 items-center gap-3 text-left">
                       <span className="relative size-12 shrink-0 overflow-hidden rounded-lg bg-muted">
                         <TrackCover track={t} alt={t.title} className="size-full" />
                       </span>
@@ -132,17 +126,16 @@ function ArtistPage() {
             )}
           </section>
 
-          <VideoGrid title="Most popular" icon={<Flame className="size-5 text-primary" />} videos={videos.data?.popular ?? []} loading={videos.isLoading} onPlay={playVideo} />
+          <VideoGrid title="Most popular" icon={<Flame className="size-5 text-primary" />} videos={videos.data?.popular ?? []} loading={videos.isLoading} />
         </main>
       </div>
       {playing && <MusicPlayer track={playing} userId={user?.id} onClose={() => setPlaying(null)} />}
-      <VideoModal video={video} onClose={() => setVideo(null)} />
       <MobileNav />
     </div>
   );
 }
 
-function VideoGrid({ title, icon, videos, loading, onPlay }: { title: string; icon: React.ReactNode; videos: YtVideo[]; loading: boolean; onPlay: (v: YtVideo) => void }) {
+function VideoGrid({ title, icon, videos, loading }: { title: string; icon: React.ReactNode; videos: YtVideo[]; loading: boolean }) {
   if (!loading && videos.length === 0) return null;
   return (
     <section className="mt-10">
@@ -153,7 +146,7 @@ function VideoGrid({ title, icon, videos, loading, onPlay }: { title: string; ic
       <div className="grid grid-cols-1 gap-x-3 gap-y-6 min-[420px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
         {loading
           ? Array.from({ length: 6 }, (_, i) => <div key={i} className="aspect-video animate-pulse rounded-xl bg-muted" />)
-          : videos.map((v) => <VideoCard key={v.id} video={v} onPlay={onPlay} />)}
+          : videos.map((v) => <VideoCard key={v.id} video={v} />)}
       </div>
     </section>
   );

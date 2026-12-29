@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Save, Link2, DatabaseZap, Radio, CheckCircle2, XCircle } from "lucide-react";
 import { getFbAuth } from "@/lib/firebase";
 import { ApiControlPanel } from "./ApiControl";
+import { checkMusicServer, MUSIC_SERVER_KEY } from "@/lib/music-server";
 import { DEFAULT_MOVIE_RELAY, MOVIE_RELAY_KEY, normalizeRelayUrl } from "@/lib/movie-relay";
 import { refreshMovieRelay, testMovieRelay, type RelayCheck } from "@/lib/movie-relay.functions";
 import {
@@ -120,6 +121,7 @@ export function SettingsTab() {
     <div className="space-y-3">
       <ActiveSitePanel />
       <MovieRelayPanel />
+      <MusicServerPanel />
       <ApiControlPanel />
       <Panel
         title="Subscription prices"
@@ -317,6 +319,60 @@ function MovieRelayPanel() {
           Saving tests the address first and only keeps it if MovieBox answers through it. The live site switches within a minute.
         </p>
       </div>
+    </Panel>
+  );
+}
+
+/** Address of the owner's music server (real MP4/MP3 for music videos). */
+function MusicServerPanel() {
+  const qc = useQueryClient();
+  const savedQ = useQuery({ queryKey: ["music-server"], queryFn: () => getSetting<string>(MUSIC_SERVER_KEY, "") });
+  const [url, setUrl] = useState("");
+  const [check, setCheck] = useState<RelayCheck | null>(null);
+  useEffect(() => {
+    if (savedQ.data) setUrl(savedQ.data);
+  }, [savedQ.data]);
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const clean = normalizeRelayUrl(url);
+      if (!clean) throw new Error("Enter a full https:// address.");
+      const result = await checkMusicServer(clean);
+      setCheck(result);
+      if (!result.ok) throw new Error(result.message);
+      await saveSetting(MUSIC_SERVER_KEY, clean);
+      setUrl(clean);
+    },
+    onSuccess: () => {
+      toast.success("Music server saved — music now plays in our own player");
+      void qc.invalidateQueries({ queryKey: ["music-server"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  return (
+    <Panel
+      title="Music server (MP4 & MP3)"
+      action={
+        <button type="button" onClick={() => save.mutate()} disabled={save.isPending} className={`${goldBtn} inline-flex items-center gap-2`}>
+          <Save className="size-4" /> {save.isPending ? "Testing…" : "Test & save"}
+        </button>
+      }
+    >
+      <label className="block">
+        <span className="mb-1 flex items-center gap-1.5 text-[12px] font-semibold opacity-70">
+          <Link2 className="size-3.5" /> Music server address
+        </span>
+        <input className={softField} placeholder="https://your-music-server.up.railway.app" value={url} onChange={(e) => { setUrl(e.target.value); setCheck(null); }} />
+      </label>
+      {check && (
+        <p className={`mt-2 flex items-center gap-2 text-[12px] font-semibold ${check.ok ? "text-primary" : "text-destructive"}`}>
+          {check.ok ? <CheckCircle2 className="size-4 shrink-0" /> : <XCircle className="size-4 shrink-0" />} {check.message}
+        </p>
+      )}
+      <p className="mt-2 text-[11px] opacity-55">
+        Saving fetches one real YouTube video first. Until this works, music videos keep playing from YouTube without downloads.
+      </p>
     </Panel>
   );
 }
