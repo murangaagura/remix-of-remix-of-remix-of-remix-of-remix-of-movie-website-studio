@@ -19,6 +19,8 @@
  */
 
 @theme inline {
+  --color-ribbon-foreground: var(--ribbon-foreground);
+  --font-digits: "Barlow", "DIN Alternate", -apple-system, "Helvetica Neue", Arial, sans-serif;
   --font-wish: "Pacifico", "Brush Script MT", cursive;
   --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", Helvetica, Arial, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
@@ -192,7 +194,9 @@
   --gradient-referral: radial-gradient(120% 140% at 85% 0%, oklch(0.55 0.15 70 / 0.8), transparent 60%), linear-gradient(110deg, oklch(0.24 0.05 60), oklch(0.36 0.09 70));
   --gradient-vip: linear-gradient(90deg, oklch(0.871 0.133 83), oklch(0.911 0.093 84));
   --gradient-vip-card: linear-gradient(270deg, oklch(0.361 0.05 67), oklch(0.261 0.048 65));
-  --gradient-ribbon: linear-gradient(135deg, var(--primary) 0%, color-mix(in oklab, var(--primary) 55%, transparent) 20%, transparent 44%);
+  --ribbon: oklch(0.49 0.24 262);
+  --ribbon-foreground: oklch(1 0 0);
+  --gradient-ribbon: linear-gradient(135deg, var(--ribbon), transparent 50%);
   --gradient-subscribe: linear-gradient(100deg, oklch(0.95 0.06 95), oklch(0.87 0.11 82));
   --shadow-subscribe: 0 6px 18px -8px var(--vip);
   --gradient-hot: linear-gradient(135deg, oklch(0.6 0.23 25), oklch(0.62 0.22 12));
@@ -821,6 +825,7 @@
   }
 }
 @utility poster-ribbon { background-image: var(--gradient-ribbon); }
+@utility poster-ribbon-value { font-family: var(--font-digits); font-size: 1.1em; font-weight: 600; line-height: 1; letter-spacing: 0.01em; }
 @utility section-title {
   font-size: 17px;
   font-weight: 500;

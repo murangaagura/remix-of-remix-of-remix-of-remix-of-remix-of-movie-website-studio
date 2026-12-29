@@ -438,7 +438,23 @@ export type CatalogItem = {
   appointmentDate?: string | null;
   /** How many users pre-booked an upcoming title. */
   booked?: number | null;
+  /** Short trailer file, present on list/home subjects only. */
+  trailer?: string | null;
 };
+
+/**
+ * List subjects carry the title's own trailer under /media/; the detail call
+ * answers every title with one shared promo clip under /other/, never a trailer.
+ */
+function trailerUrl(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.pathname.startsWith("/media/") ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * The catalog serves original artwork that can be several megabytes per file.
@@ -479,6 +495,7 @@ export function toItem(subject: any): CatalogItem | null {
     genre: subject.genre ? String(subject.genre).split(",").slice(0, 3).join(" · ") : null,
     appointmentDate: subject.appointmentDate ? String(subject.appointmentDate) : null,
     booked: typeof subject.viewers === "number" ? subject.viewers : null,
+    trailer: trailerUrl(subject.trailer?.videoAddress?.url),
   };
 }
 

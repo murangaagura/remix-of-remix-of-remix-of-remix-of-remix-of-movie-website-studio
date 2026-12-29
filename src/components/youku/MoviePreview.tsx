@@ -20,10 +20,11 @@ export function MoviePreview({ item }: { item: CatalogItem }) {
     queryKey: ["sources", item.id, season, episode],
     queryFn: () => sourcesAny(item.id, season, episode),
     staleTime: 30_000,
-    enabled: canPlay && !!details.data && !item.appointmentDate,
+    enabled: !item.trailer && canPlay && !!details.data && !item.appointmentDate,
   });
   const source = sources.data?.filter((s) => !s.promo).sort((a, b) => Math.abs(a.resolution - 480) - Math.abs(b.resolution - 480))[0];
-  const src = canPlay && source && !failed ? catalogMediaUrl(item.id, season, episode, source.id, source.resolution, undefined, getDetailPath(item.id), source.url) : null;
+  // The trailer starts by itself for every visitor; the full file stays for accounts that may play.
+  const src = failed ? null : item.trailer ? item.trailer : canPlay && source ? catalogMediaUrl(item.id, season, episode, source.id, source.resolution, undefined, getDetailPath(item.id), source.url) : null;
   const art = item.backdrop ?? item.poster;
   return (
     <>
@@ -56,7 +57,7 @@ export function MoviePreview({ item }: { item: CatalogItem }) {
           {item.genre && <span>{item.genre}</span>}
         </p>
         <p className="preview-info line-clamp-2">{details.data?.description ?? ""}</p>
-        {!canPlay && <p className="preview-reason">Sign in with an active subscription to preview.</p>}
+        {!canPlay && !item.trailer && <p className="preview-reason">Sign in with an active subscription to preview.</p>}
       </div>
       <div className="preview-actions">
         <Link to="/watch/$id" params={{ id: watchSlug(item) }} aria-label={`Play ${item.title}`} className="preview-play">

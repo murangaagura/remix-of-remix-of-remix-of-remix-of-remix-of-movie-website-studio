@@ -63,10 +63,10 @@ export function PosterFrame({
         </span>
       ) : ribbon ? (
         <>
-          <span aria-hidden="true" className="poster-ribbon pointer-events-none absolute inset-0" />
-          <span className="absolute left-2 top-1 z-10 text-xs font-medium leading-tight text-foreground sm:text-sm">
+          <span aria-hidden="true" className="poster-ribbon pointer-events-none absolute left-0 top-0 aspect-square w-[55%]" />
+          <span className="absolute left-[7px] top-[3px] z-10 text-xs font-medium leading-5 text-ribbon-foreground sm:text-sm sm:leading-5">
             {ribbon.label}
-            <span className="block font-bold">{ribbon.value}</span>
+            <span className="poster-ribbon-value block">{ribbon.value}</span>
           </span>
         </>
       ) : null}
