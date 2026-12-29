@@ -194,7 +194,7 @@ function HomePage() {
             )}
           </div>
 
-          <div className="relative z-20 mt-4 mb-3 pl-3 sm:pl-4 lg:pl-12">
+          <div className="relative z-20 mt-4 mb-3 px-3 sm:px-4 lg:pl-12 lg:pr-4">
             <VjRail />
           </div>
 
