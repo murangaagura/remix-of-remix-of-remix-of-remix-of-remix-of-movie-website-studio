@@ -19,6 +19,7 @@
  */
 
 @theme inline {
+  --font-wish: "Pacifico", "Brush Script MT", cursive;
   --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", Helvetica, Arial, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -712,6 +713,48 @@
 
 .hero-dots {
   right: 12px;
+}
+
+/* Hero title: glossy white script lettering on a gold 3D edge. */
+.hero-title-3d {
+  --wish-gold-light: #ffd666;
+  --wish-gold: #e9a318;
+  --wish-gold-deep: #a86a05;
+  --wish-gold-dark: #6e4303;
+  position: relative;
+  display: block;
+  max-width: 100%;
+  padding: 0.15em 0.35em 0.4em 0.12em;
+  font-family: var(--font-wish);
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  color: #ffffff;
+  -webkit-text-stroke: 0.05em var(--wish-gold);
+  paint-order: stroke fill;
+  text-shadow:
+    0.02em 0.02em 0 var(--wish-gold-light),
+    0.04em 0.04em 0 var(--wish-gold),
+    0.06em 0.06em 0 var(--wish-gold),
+    0.08em 0.08em 0 var(--wish-gold-deep),
+    0.1em 0.1em 0 var(--wish-gold-deep),
+    0.12em 0.12em 0 var(--wish-gold-dark),
+    0.16em 0.2em 0.14em rgb(0 0 0 / 0.65),
+    0.2em 0.3em 0.5em rgb(0 0 0 / 0.5);
+}
+
+/* The glossy white face sits on top of the gold edge. */
+.hero-title-3d::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+  color: transparent;
+  background-image: linear-gradient(180deg, #ffffff 0%, #ffffff 38%, #d9dde6 62%, #f7f8fb 82%, #c9ced9 100%);
+  background-clip: text;
+  pointer-events: none;
 }
 
 @media (min-width: 40rem) {

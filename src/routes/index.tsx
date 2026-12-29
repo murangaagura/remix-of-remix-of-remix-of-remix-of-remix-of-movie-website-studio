@@ -183,7 +183,7 @@ function HomePage() {
         <div className="relative">
           <TopBar />
 
-          <div className="px-3 pt-[68px] sm:px-4 lg:px-12 lg:pt-20">
+          <div className="px-3 pt-[68px] sm:px-4 lg:pl-12 lg:pr-4 lg:pt-20">
             {heroReady && slides.length ? (
               <HomeHero slides={slides} />
             ) : (

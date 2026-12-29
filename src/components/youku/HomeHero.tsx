@@ -20,6 +20,10 @@ export const HERO_GRID = `grid ${HERO_HEIGHT} gap-2.5 sm:grid-cols-[2.3fr_1fr] s
 
 const SLIDE_MS = 8000;
 
+/** Script lettering reads badly in all capitals, so shouted titles are shown in title case. */
+const wishCase = (title: string) =>
+  title === title.toUpperCase() ? title.toLowerCase().replace(/(^|[\s\-(])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase()) : title;
+
 /** Where a card sits: -1 has left the screen, 0 is the wide slide, 1 is "up next", 2 waits off screen. */
 const PLACE: Record<number, CSSProperties> = {
   [-1]: { left: "calc(-1 * (var(--hero-big) + var(--hero-gap)))", width: "var(--hero-big)" },
@@ -85,9 +89,10 @@ export function HomeHero({ slides }: { slides: HeroCard[] }) {
                 <span
                   role="heading"
                   aria-level={2}
-                  className={`line-clamp-2 rounded-md bg-background px-2 py-1 font-bold leading-tight text-foreground ${big ? "text-base sm:text-2xl" : "text-sm sm:text-base"}`}
+                  data-text={wishCase(card.title)}
+                  className={`hero-title-3d ${big ? "text-2xl sm:text-4xl xl:text-5xl" : "text-lg sm:text-2xl"}`}
                 >
-                  {card.title}
+                  {wishCase(card.title)}
                 </span>
                 {big && card.meta && (
                   <span className="max-w-full truncate rounded-md bg-background px-2 py-1 text-[11px] text-foreground sm:text-xs">{card.meta}</span>
