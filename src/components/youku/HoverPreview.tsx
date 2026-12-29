@@ -32,8 +32,8 @@ export function HoverPreview({ label, content, children }: { label: string; cont
       const rect = anchor.current?.getBoundingClientRect();
       if (!rect) return;
       setAt({
-        left: Math.max(12, Math.min(window.innerWidth - 332, rect.left + rect.width / 2 - 160)),
-        top: Math.max(76, Math.min(window.innerHeight - 420, rect.top - 12)),
+        left: Math.max(12, Math.min(window.innerWidth - 402, rect.left + rect.width / 2 - 195)),
+        top: Math.max(76, Math.min(window.innerHeight - 470, rect.top - 24)),
       });
     }, 250);
   };
@@ -73,7 +73,7 @@ export function HoverPreview({ label, content, children }: { label: string; cont
             onMouseLeave={close}
             onFocus={cancel}
             onBlur={close}
-            className="movie-hover-preview fixed z-[60] w-80 overflow-hidden rounded-lg bg-card shadow-2xl ring-1 ring-border"
+            className="movie-hover-preview fixed z-[60]"
             style={at}
           >
             {content()}
