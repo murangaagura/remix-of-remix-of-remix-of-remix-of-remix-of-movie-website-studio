@@ -66,3 +66,24 @@ describe("YouTube music videos", () => {
     expect(new Set(TOP_ARTISTS.map((a) => a.slug)).size).toBe(TOP_ARTISTS.length);
   });
 });
+
+describe("YouTube music search results", () => {
+  it("reads real videos and skips live streams and repeats", async () => {
+    const { parseYtSearch } = await import("@/lib/yt-music-rules");
+    const now = Date.parse("2026-12-29T00:00:00Z");
+    const video = (id: string, length?: string) => ({
+      videoRenderer: {
+        videoId: id,
+        title: { runs: [{ text: "Eddy Kenzo - Sitya Loss" }] },
+        ownerText: { runs: [{ text: "Eddy Kenzo" }] },
+        viewCountText: { simpleText: "1.2M views" },
+        publishedTimeText: { simpleText: "2 days ago" },
+        ...(length ? { lengthText: { simpleText: length } } : {}),
+      },
+    });
+    const out = parseYtSearch({ contents: [video("abcdefghijk", "3:45"), video("abcdefghijk", "3:45"), video("live0000000")] }, now);
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ id: "abcdefghijk", title: "Eddy Kenzo - Sitya Loss", artist: "Eddy Kenzo", views: 1_200_000, artistSlug: "" });
+    expect(out[0]?.published).toBe("2026-12-27T00:00:00.000Z");
+  });
+});

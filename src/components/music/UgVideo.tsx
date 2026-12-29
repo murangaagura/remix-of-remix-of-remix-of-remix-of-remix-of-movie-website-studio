@@ -23,11 +23,15 @@ export function VideoModal({ video, onClose }: { video: YtVideo | null; onClose:
             <div className="pr-8">
               <DialogTitle className="line-clamp-2 text-base font-bold leading-snug">{video.title}</DialogTitle>
               <p className="mt-1 text-xs text-muted-foreground">
-                <Link to="/music-artist/$slug" params={{ slug: video.artistSlug }} onClick={onClose} className="font-semibold text-foreground hover:underline">
-                  {video.artist}
-                </Link>
+                {video.artistSlug ? (
+                  <Link to="/music-artist/$slug" params={{ slug: video.artistSlug }} onClick={onClose} className="font-semibold text-foreground hover:underline">
+                    {video.artist}
+                  </Link>
+                ) : (
+                  <span className="font-semibold text-foreground">{video.artist}</span>
+                )}
                 {" · "}
-                {formatViews(video.views)} · {timeAgo(video.published, Date.now())}
+                {[formatViews(video.views), timeAgo(video.published, Date.now())].filter(Boolean).join(" · ")}
               </p>
             </div>
           </>
@@ -52,7 +56,7 @@ export function VideoCard({ video, rank, onPlay, className = "" }: { video: YtVi
       </div>
       <p className="mt-2 line-clamp-2 text-sm font-semibold leading-snug">{video.title}</p>
       <p className="truncate text-xs text-muted-foreground">
-        {video.artist} · {formatViews(video.views)} · {timeAgo(video.published, Date.now())}
+        {[video.artist, formatViews(video.views), timeAgo(video.published, Date.now())].filter(Boolean).join(" · ")}
       </p>
     </button>
   );

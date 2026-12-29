@@ -112,6 +112,39 @@ export function parseYtBrowse(data: unknown, artist: { name: string; slug: strin
   return out;
 }
 
+/** Reads YouTube's own search answer (videos only; live streams and shorts carry no length and are skipped). */
+export function parseYtSearch(data: unknown, now: number): YtVideo[] {
+  const out: YtVideo[] = [];
+  const seen = new Set<string>();
+  const walk = (o: unknown): void => {
+    if (Array.isArray(o)) return o.forEach(walk);
+    if (!o || typeof o !== "object") return;
+    const rec = o as Record<string, unknown>;
+    const v = rec["videoRenderer"] as any;
+    if (v && typeof v.videoId === "string") {
+      const title = String(v.title?.runs?.[0]?.text ?? "").replace(/\s+/g, " ").trim();
+      const length = v.lengthText?.simpleText;
+      if (isYtId(v.videoId) && title && length && !seen.has(v.videoId)) {
+        seen.add(v.videoId);
+        const ago = agoToMs(String(v.publishedTimeText?.simpleText ?? ""));
+        out.push({
+          id: v.videoId,
+          title,
+          published: ago != null ? new Date(now - ago).toISOString() : "",
+          views: viewsFromText(String(v.viewCountText?.simpleText ?? "")),
+          thumbnail: `https://i.ytimg.com/vi/${v.videoId}/hqdefault.jpg`,
+          artist: String(v.ownerText?.runs?.[0]?.text ?? ""),
+          artistSlug: "",
+        });
+      }
+      return;
+    }
+    for (const x of Object.values(rec)) walk(x);
+  };
+  walk(data);
+  return out;
+}
+
 const ageDays = (v: YtVideo, now: number) => (now - Date.parse(v.published)) / DAY;
 
 /** One copy per video, music only. */
@@ -147,6 +180,7 @@ export function formatViews(n: number): string {
 
 /** "today", "3 days ago", "2 weeks ago", "5 months ago". */
 export function timeAgo(iso: string, now: number): string {
+  if (!iso) return "";
   const d = Math.floor((now - Date.parse(iso)) / DAY);
   if (d < 1) return "today";
   if (d === 1) return "yesterday";

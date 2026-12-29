@@ -11,6 +11,8 @@ export type HeroCard = {
   picture?: ReactNode;
   watchId?: string | undefined;
   href: string;
+  /** Plays in place instead of opening a page. */
+  onSelect?: (() => void) | undefined;
   vj?: string | null | undefined;
   promo: boolean;
   meta: string;
@@ -142,6 +144,12 @@ export function HomeHero({ slides }: { slides: HeroCard[] }) {
 }
 
 function HeroLink({ card, children, className, tabIndex }: { card: HeroCard; children: ReactNode; className: string; tabIndex: number }) {
+  if (card.onSelect)
+    return (
+      <button type="button" onClick={card.onSelect} className={`${className} text-left`} tabIndex={tabIndex} aria-label={card.title}>
+        {children}
+      </button>
+    );
   if (card.watchId)
     return (
       <Link to="/watch/$id" params={{ id: card.watchId }} className={className} tabIndex={tabIndex} aria-label={card.title}>

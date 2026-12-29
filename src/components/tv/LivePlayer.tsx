@@ -5,6 +5,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Loader2, RotateCw } from "lucide-react";
+import { PlayerSkin } from "@/components/player/PlayerSkin";
 import { clearKeyProtection, engineOrder, mpegtsType, splitClearKey, type StreamEngine } from "@/lib/stream-kind";
 
 type Stop = () => void;
@@ -68,6 +69,7 @@ async function attach(engine: StreamEngine, video: HTMLVideoElement, link: strin
 
 export function LivePlayer({ src, title, className }: { src: string; title?: string; className?: string }) {
   const ref = useRef<HTMLVideoElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<"loading" | "playing" | "failed">("loading");
   const [attempt, setAttempt] = useState(0);
 
@@ -121,10 +123,11 @@ export function LivePlayer({ src, title, className }: { src: string; title?: str
   }, [src, attempt]);
 
   return (
-    <div className={`relative aspect-video w-full overflow-hidden rounded-xl bg-card ${className ?? ""}`}>
-      <video ref={ref} controls autoPlay playsInline aria-label={title ? `Live: ${title}` : "Live TV"} className="size-full bg-card" />
+    <div ref={frame} className={`relative aspect-video w-full overflow-hidden rounded-xl bg-card ${className ?? ""}`}>
+      <video ref={ref} autoPlay playsInline aria-label={title ? `Live: ${title}` : "Live TV"} className="size-full bg-card" />
+      {state !== "failed" && <PlayerSkin video={ref} frame={frame} title={title} subtitle="Live TV" live />}
       {state === "loading" && (
-        <div className="pointer-events-none absolute inset-0 grid place-items-center">
+        <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center">
           <Loader2 className="size-8 animate-spin text-muted-foreground" />
         </div>
       )}

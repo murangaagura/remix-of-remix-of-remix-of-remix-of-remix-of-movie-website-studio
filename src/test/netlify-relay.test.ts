@@ -49,6 +49,23 @@ describe("Netlify movie relay", () => {
     expect(await response.text()).toBe("complete-file");
   });
 
+  it("forwards a YouTube app request with its client headers and body", async () => {
+    const upstream = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", upstream);
+    const response = await relay(new Request("https://relay.example/?u=https%3A%2F%2Fwww.youtube.com%2Fyoutubei%2Fv1%2Fplayer", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-youtube-client-name": "28", "x-youtube-client-version": "1.60.19" },
+      body: '{"videoId":"abc"}',
+    }));
+    expect(response.status).toBe(200);
+    const init = upstream.mock.calls[0]?.[1] as RequestInit | undefined;
+    const headers = new Headers(init?.headers);
+    expect(init?.method).toBe("POST");
+    expect(headers.get("x-youtube-client-name")).toBe("28");
+    expect(headers.get("x-youtube-client-version")).toBe("1.60.19");
+    expect(new TextDecoder().decode(init?.body as ArrayBuffer)).toBe('{"videoId":"abc"}');
+  });
+
   it("rejects missing and disallowed targets", async () => {
     expect((await relay(new Request("https://relay.example/"))).status).toBe(400);
     expect((await relay(new Request("https://relay.example/?u=https%3A%2F%2Fexample.com%2Ffile.mp4"))).status).toBe(403);

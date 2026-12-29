@@ -1,0 +1,1 @@
+- Plain `<video>` players (live TV, music) use the shared controls in `src/components/player/PlayerSkin.tsx`; the ArtPlayer movie player is only themed to match in CSS. Why: one owner-chosen player look, without losing the movie player's subtitle/quality menus.

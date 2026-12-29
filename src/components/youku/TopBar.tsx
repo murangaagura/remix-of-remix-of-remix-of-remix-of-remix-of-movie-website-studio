@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Search } from "lucide-react";
+import { Flame, Search } from "lucide-react";
 import { WebHeader } from "@/components/youku/WebHeader";
 import { getHome, searchTitles } from "@/lib/catalog.functions";
 import type { CatalogItem } from "@/lib/moviebox";
@@ -88,7 +88,10 @@ function WebTopBar({ play }: { play: boolean }) {
       {focused && listed.length > 0 && (
         <div className="hdr-search-panel">
           <span aria-hidden className="hdr-search-arrow" />
-          <p className="hdr-search-heading">{suggestions.length > 0 ? "Suggestions" : "Hot searches"}</p>
+          <p className="hdr-search-heading">
+            {suggestions.length > 0 ? <Search className="size-4" /> : <Flame className="size-4 fill-current" />}
+            {suggestions.length > 0 ? "Suggestions" : "Hot searches"}
+          </p>
           <ol className="hdr-hot-list">
             {listed.map((item, i) => (
               <li key={item.id}>
@@ -101,17 +104,12 @@ function WebTopBar({ play }: { play: boolean }) {
                   }}
                   className="hdr-hot-item"
                 >
-                  {suggestions.length > 0 ? (
-                    item.poster ? (
-                      <img src={item.poster} alt="" className="h-10 w-7 shrink-0 rounded object-cover" />
-                    ) : (
-                      <span className="h-10 w-7 shrink-0 rounded bg-muted" />
-                    )
-                  ) : (
-                    <span className="hdr-hot-rank" data-rank={i + 1}>{i + 1}</span>
-                  )}
-                  <span className="min-w-0 flex-1 truncate">{item.title}</span>
-                  <span className="hdr-hot-meta">{[item.year, item.genre?.split(/[,·]/)[0]?.trim()].filter(Boolean).join(" · ")}</span>
+                  {suggestions.length === 0 && <span className="hdr-hot-rank" data-rank={i + 1}>{i + 1}</span>}
+                  {item.poster ? <img src={item.poster} alt="" loading="lazy" className="hdr-hot-thumb" /> : <span className="hdr-hot-thumb" />}
+                  <span className="hdr-hot-text">
+                    <span className="truncate">{item.title}</span>
+                    <span className="hdr-hot-meta">{[item.year, item.genre?.split(/[,·]/)[0]?.trim()].filter(Boolean).join(" · ")}</span>
+                  </span>
                 </Link>
               </li>
             ))}

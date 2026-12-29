@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
+import { HomeHero, type HeroCard } from "@/components/youku/HomeHero";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, Flame, Music2, Play, Sparkles, Upload } from "lucide-react";
-import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel";
+import { Download, Flame, Music2, Play, Search, Sparkles, Upload, X } from "lucide-react";
 import { Sidebar } from "@/components/youku/Sidebar";
 import { TopBar } from "@/components/youku/TopBar";
 import { MobileNav } from "@/components/youku/MobileNav";
@@ -11,17 +11,21 @@ import { ArtistOnboard } from "@/components/music/ArtistOnboard";
 import { UploadSong } from "@/components/music/UploadSong";
 import { MusicPlayer } from "@/components/music/MusicPlayer";
 import { TrackCover } from "@/components/music/TrackCover";
-import { TopArtistsRow, VideoModal, VideoRow } from "@/components/music/UgVideo";
+import { TopArtistsRow, VideoCard, VideoModal, VideoRow } from "@/components/music/UgVideo";
 import { useAuth } from "@/hooks/useAuth";
-import { activeHeroSlides, getArtist, kindOf, listArtists, listPublicTracks, trackCover, type HeroSlide, type Track } from "@/lib/music";
+import { activeHeroSlides, getArtist, kindOf, listArtists, listPublicTracks, trackCover, type Track } from "@/lib/music";
 import { listOpenUgandanTracks } from "@/lib/open-music";
 import { isOpenTrack, mergeMusic } from "@/lib/open-music-rules";
 import { getUgMusic } from "@/lib/ug-music.functions";
 import { TOP_ARTISTS } from "@/lib/ug-music-rules";
-import { getUgVideos } from "@/lib/yt-music.functions";
+import { getUgVideos, searchYtMusic } from "@/lib/yt-music.functions";
 import type { YtVideo } from "@/lib/yt-music-rules";
 
 export const Route = createFileRoute("/music")({
+  validateSearch: (search: Record<string, unknown>): { q?: string } => {
+    const q = search["q"];
+    return typeof q === "string" && q.trim() ? { q: q.trim().slice(0, 100) } : {};
+  },
   head: () => ({
     meta: [
       { title: "Music — Listen and Download Songs | MOVIE MAX" },
@@ -35,11 +39,33 @@ export const Route = createFileRoute("/music")({
   component: MusicPage,
 });
 
-/** Slow, calm auto-slide for the hero. */
-const SLIDE_MS = 9000;
+/** "Artist - Song (Official Video)" -> "Song". */
+const songName = (title: string) => {
+  const song = (title.split(/\s[-–—]\s/)[1] ?? title).replace(/[([|].*$/, "").trim();
+  return song || title;
+};
+
+/** Wide YouTube artwork, falling back to the standard picture when a video has none. */
+function WideThumb({ id }: { id: string }) {
+  const [src, setSrc] = useState(`https://i.ytimg.com/vi/${id}/maxresdefault.jpg`);
+  return (
+    <img
+      src={src}
+      alt=""
+      className="absolute inset-0 size-full object-cover"
+      onLoad={(e) => { if (e.currentTarget.naturalWidth < 200) setSrc(`https://i.ytimg.com/vi/${id}/hqdefault.jpg`); }}
+      onError={() => setSrc(`https://i.ytimg.com/vi/${id}/hqdefault.jpg`)}
+    />
+  );
+}
 
 function MusicPage() {
   const { user } = useAuth();
+  const { q } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const [typed, setTyped] = useState(q ?? "");
+  useEffect(() => setTyped(q ?? ""), [q]);
+  const found = useQuery({ queryKey: ["music-search", q], enabled: !!q, queryFn: () => searchYtMusic({ data: { q: q! } }), staleTime: 10 * 60_000 });
   const qc = useQueryClient();
   const [authOpen, setAuthOpen] = useState(false);
   const [onboard, setOnboard] = useState(false);
@@ -87,9 +113,17 @@ function MusicPage() {
   const list: Track[] = [...mergeMusic<Track>(uploads, []), ...ugSongs, ...((openTracks.data ?? []) as Track[])];
   const loadingAny = tracks.isLoading || ugMusic.isLoading || openTracks.isLoading;
   const byId = new Map(uploads.map((t) => [t.id, t]));
-  const paidSlides = (heroSlides.data ?? []).map((s) => ({ slide: s, track: s.track_id ? byId.get(s.track_id) : undefined }));
-  // The hero promotes artists who uploaded here.
-  const featured = uploads.slice(0, 6);
+  // Hero, same as the home page: paid and admin slides, new uploads, then what is trending.
+  const slides: HeroCard[] = [
+    ...(heroSlides.data ?? []).flatMap((slide): HeroCard[] => {
+      const track = slide.track_id ? byId.get(slide.track_id) : undefined;
+      const image = slide.image_url || (track ? trackCover(track) : "");
+      if (!image || (!track && !slide.link)) return [];
+      return [{ id: `paid-${slide.id}`, title: slide.title, image, href: slide.link ?? "#", onSelect: track ? () => playSong(track) : undefined, promo: true, meta: slide.stage_name ?? "" }];
+    }),
+    ...uploads.filter((t) => t.cover_url).slice(0, 3).map((t): HeroCard => ({ id: `up-${t.id}`, title: t.title, image: trackCover(t), href: "#", onSelect: () => playSong(t), promo: false, meta: `${t.stage_name} · New release` })),
+    ...(ugVideos.data?.trending ?? []).slice(0, 8).map((v): HeroCard => ({ id: `yt-${v.id}`, title: songName(v.title), image: v.thumbnail, picture: <WideThumb id={v.id} />, href: "#", onSelect: () => playVideo(v), promo: false, meta: `${v.artist} · ${v.title}` })),
+  ];
 
   return (
     <div className="min-h-screen bg-background">
@@ -97,7 +131,49 @@ function MusicPage() {
       <div className="lg:pl-[var(--sidebar-w)]">
         <div className="relative h-[56px] lg:h-[76px]"><TopBar /></div>
         <main className="px-3 pb-40 sm:px-4 lg:px-8 lg:pb-32">
-          <Hero paidSlides={paidSlides} featured={featured} onPlay={playSong} onUpload={startUpload} />
+          <div className="mt-3">
+            {slides.length > 0 ? <HomeHero slides={slides} /> : <div className="h-[200px] animate-pulse rounded-2xl bg-muted sm:h-[250px] xl:h-[300px]" />}
+          </div>
+
+          <form
+            role="search"
+            onSubmit={(e) => { e.preventDefault(); const next = typed.trim(); void navigate({ to: ".", search: next ? { q: next } : {} }); }}
+            className="mt-5 flex h-12 items-center gap-2 rounded-full bg-card pl-4 pr-1.5 ring-1 ring-border focus-within:ring-primary"
+          >
+            <Search className="size-5 shrink-0 text-muted-foreground" />
+            <input
+              aria-label="Search songs and artists"
+              placeholder="Search any song or artist"
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              className="h-full min-w-0 flex-1 bg-transparent text-sm outline-hidden placeholder:text-muted-foreground"
+            />
+            {q && (
+              <button type="button" aria-label="Clear search" onClick={() => void navigate({ to: ".", search: {} })} className="grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted">
+                <X className="size-4" />
+              </button>
+            )}
+            <button type="submit" className="h-9 shrink-0 rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground">Search</button>
+          </form>
+
+          {q && (
+            <section className="mt-6" aria-live="polite">
+              <h2 className="mb-3 text-lg font-black sm:text-xl">Results for “{q}”</h2>
+              {found.isLoading ? (
+                <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
+                  {Array.from({ length: 8 }, (_, i) => <div key={i} className="aspect-video animate-pulse rounded-xl bg-muted" />)}
+                </div>
+              ) : found.data?.error || found.isError ? (
+                <p className="rounded-2xl bg-card py-10 text-center text-sm text-muted-foreground ring-1 ring-border">{found.data?.error ?? "YouTube search didn't answer. Please try again."}</p>
+              ) : (found.data?.videos.length ?? 0) === 0 ? (
+                <p className="rounded-2xl bg-card py-10 text-center text-sm text-muted-foreground ring-1 ring-border">No songs found for “{q}”.</p>
+              ) : (
+                <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
+                  {found.data!.videos.map((v) => <VideoCard key={v.id} video={v} onPlay={playVideo} />)}
+                </div>
+              )}
+            </section>
+          )}
 
           <TopArtistsRow />
 
@@ -183,77 +259,6 @@ function MusicPage() {
           onDone={() => { void qc.invalidateQueries({ queryKey: ["artist", user.id] }); setUpload(true); }} />
       )}
       {artist.data && <UploadSong open={upload} onOpenChange={setUpload} artist={artist.data} />}
-    </div>
-  );
-}
-
-type PaidSlide = { slide: HeroSlide; track: Track | undefined };
-
-function Hero({ paidSlides, featured, onPlay, onUpload }: { paidSlides: PaidSlide[]; featured: Track[]; onPlay: (t: Track) => void; onUpload: () => void }) {
-  const [api, setApi] = useState<CarouselApi>();
-  const [index, setIndex] = useState(0);
-  useEffect(() => {
-    if (!api) return;
-    const onSel = () => setIndex(api.selectedScrollSnap());
-    api.on("select", onSel);
-    const timer = setInterval(() => api.scrollNext(), SLIDE_MS);
-    return () => { clearInterval(timer); api.off("select", onSel); };
-  }, [api]);
-
-  // Paid/admin slides first, then the newest tracks, then the artist invite.
-  const count = paidSlides.length + featured.length + 1;
-  return (
-    <section className="mt-3">
-      <Carousel setApi={setApi} opts={{ loop: true }}>
-        <CarouselContent>
-          {paidSlides.map(({ slide, track }) => (
-            <CarouselItem key={slide.id}>
-              <HeroFrame image={slide.image_url || (track ? trackCover(track) : "")} contain={!slide.image_url && !!track && !track.cover_url}>
-                <span className="w-fit rounded-full bg-primary px-3 py-1 text-[11px] font-bold text-primary-foreground">Featured</span>
-                <h2 className="line-clamp-2 text-2xl font-black sm:text-4xl">{slide.title}</h2>
-                {slide.stage_name && <p className="text-sm text-muted-foreground">{slide.stage_name}</p>}
-                {track ? (
-                  <button onClick={() => onPlay(track)} className="mt-2 inline-flex w-fit items-center gap-2 rounded-full bg-primary px-5 py-2.5 font-bold text-primary-foreground"><Play className="size-4 fill-current" /> Play now</button>
-                ) : slide.link ? (
-                  <a href={slide.link} className="mt-2 inline-flex w-fit items-center gap-2 rounded-full bg-primary px-5 py-2.5 font-bold text-primary-foreground">Open</a>
-                ) : null}
-              </HeroFrame>
-            </CarouselItem>
-          ))}
-          {featured.map((t, i) => (
-            <CarouselItem key={t.id}>
-              <HeroFrame image={trackCover(t)} contain={!t.cover_url} eager={i === 0 && paidSlides.length === 0}>
-                <span className="w-fit rounded-full bg-primary px-3 py-1 text-[11px] font-bold text-primary-foreground">New release</span>
-                <h2 className="line-clamp-2 text-2xl font-black sm:text-4xl">{t.title}</h2>
-                <p className="text-sm text-muted-foreground">{t.stage_name}</p>
-                <button onClick={() => onPlay(t)} className="mt-2 inline-flex w-fit items-center gap-2 rounded-full bg-primary px-5 py-2.5 font-bold text-primary-foreground"><Play className="size-4 fill-current" /> Play now</button>
-              </HeroFrame>
-            </CarouselItem>
-          ))}
-          <CarouselItem>
-            <HeroFrame image="">
-              <h2 className="text-2xl font-black sm:text-4xl">Are you an artist?</h2>
-              <p className="text-sm text-muted-foreground">Upload your songs and earn UGX 10,000 for every 10,000 different listeners.</p>
-              <button onClick={onUpload} className="mt-2 inline-flex w-fit items-center gap-2 rounded-full bg-primary px-5 py-2.5 font-bold text-primary-foreground"><Upload className="size-4" /> Upload your music</button>
-            </HeroFrame>
-          </CarouselItem>
-        </CarouselContent>
-      </Carousel>
-      <div className="mt-3 flex justify-center gap-1.5">
-        {Array.from({ length: count }, (_, i) => (
-          <button key={i} onClick={() => api?.scrollTo(i)} aria-label={`Slide ${i + 1}`} className={`h-1.5 rounded-full transition-all ${i === index ? "w-6 bg-primary" : "w-1.5 bg-muted-foreground/40"}`} />
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function HeroFrame({ image, contain, eager, children }: { image: string; contain?: boolean; eager?: boolean; children: React.ReactNode }) {
-  return (
-    <div className="relative aspect-[16/9] overflow-hidden rounded-3xl bg-card ring-1 ring-border sm:aspect-[21/8]">
-      {image && <img src={image} alt="" className={`absolute inset-0 size-full ${contain ? "object-contain p-10 sm:p-14" : "object-cover"}`} loading={eager ? "eager" : "lazy"} />}
-      <div className="absolute inset-0 bg-gradient-to-r from-background via-background/70 to-transparent" />
-      <div className="relative flex h-full max-w-xl flex-col justify-end gap-2 p-5 sm:p-10">{children}</div>
     </div>
   );
 }

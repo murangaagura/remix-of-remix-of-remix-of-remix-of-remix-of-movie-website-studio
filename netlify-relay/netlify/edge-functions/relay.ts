@@ -6,7 +6,7 @@
 // Settings → Movie relay → Save and test.
 
 const ALLOWED =
-  /(^|\.)(aoneroom\.com|mzfi\.me|movieboxhd\.net|moviebox\.ph|hakunaymatata\.com|inmoviebox\.com|tesomovies-new\.b-cdn\.net|tesomovies\.com)$/;
+  /(^|\.)(aoneroom\.com|mzfi\.me|movieboxhd\.net|moviebox\.ph|hakunaymatata\.com|inmoviebox\.com|youtube\.com|googlevideo\.com|tesomovies-new\.b-cdn\.net|tesomovies\.com)$/;
 // Teso poster CDN blocks unknown referers; it accepts requests without one.
 const NO_REFERER = /(^|\.)(tesomovies-new\.b-cdn\.net|tesomovies\.com)$/;
 
@@ -23,6 +23,11 @@ const PASS = [
   "x-no-high-risk-restrict",
   "x-vip-restrict",
   "x-source",
+  // Music: YouTube answers its app clients only when these arrive untouched.
+  "x-youtube-client-name",
+  "x-youtube-client-version",
+  "x-goog-visitor-id",
+  "origin",
   "sec-ch-ua",
   "sec-ch-ua-mobile",
   "sec-ch-ua-platform",
@@ -49,7 +54,7 @@ const EXPOSE = [
 const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET, HEAD, POST, OPTIONS",
-  "access-control-allow-headers": "Range, If-Range, Content-Type, Authorization, Referer, User-Agent, X-Client-Info, X-Request-Lang, X-VIP-Restrict, X-No-High-Risk-Restrict, X-Source",
+  "access-control-allow-headers": "Range, If-Range, Content-Type, Authorization, Referer, User-Agent, X-Client-Info, X-Request-Lang, X-VIP-Restrict, X-No-High-Risk-Restrict, X-Source, X-Youtube-Client-Name, X-Youtube-Client-Version, X-Goog-Visitor-Id",
   "access-control-expose-headers": EXPOSE.join(", "),
   "access-control-max-age": "86400",
 };

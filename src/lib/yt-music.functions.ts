@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { TOP_ARTISTS, artistBySlug, type TopArtist } from "./ug-artists";
-import { cleanVideos, newReleases, parseYtBrowse, parseYtFeed, trendingNow, type YtVideo } from "./yt-music-rules";
+import { cleanVideos, newReleases, parseYtBrowse, parseYtFeed, parseYtSearch, trendingNow, type YtVideo } from "./yt-music-rules";
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36";
 
@@ -96,4 +96,24 @@ export const getArtistVideos = createServerFn({ method: "GET" })
     // When YouTube's popular list doesn't answer, rank the newest videos by views instead.
     const popular = popularRaw.length ? cleanVideos(popularRaw) : [...latest].sort((x, y) => y.views - x.views).slice(0, 12);
     return { latest, popular };
+  });
+
+/** Real YouTube search for songs and music videos. */
+export const searchYtMusic = createServerFn({ method: "GET" })
+  .inputValidator(z.object({ q: z.string().trim().min(1).max(100) }))
+  .handler(async ({ data }): Promise<{ videos: YtVideo[]; error: string | null }> => {
+    try {
+      const res = await fetch("https://www.youtube.com/youtubei/v1/search?prettyPrint=false", {
+        method: "POST",
+        headers: { "user-agent": UA, "content-type": "application/json" },
+        // "EgIQAQ==" = videos only.
+        body: JSON.stringify({ context: { client: { clientName: "WEB", clientVersion: "2.20250101.00.00", hl: "en", gl: "UG" } }, query: data.q, params: "EgIQAQ==" }),
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!res.ok) throw new Error(`YouTube search answered ${res.status}`);
+      return { videos: parseYtSearch(await res.json(), Date.now()).slice(0, 40), error: null };
+    } catch (e) {
+      console.error("YouTube music search failed", e);
+      return { videos: [], error: "YouTube search didn't answer. Please try again." };
+    }
   });
