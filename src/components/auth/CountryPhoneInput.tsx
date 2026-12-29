@@ -10,9 +10,11 @@ export function CountryFlag({ code, name }: { code: string; name: string }) {
   return <img src={`/flags/${code.toLowerCase()}.svg`} alt={`${name} flag`} className="h-4 w-6 shrink-0 rounded-sm object-cover" />;
 }
 
-export function CountryPhoneInput({ country, onCountryChange, phone, onPhoneChange, disabled = false }: {
+export function CountryPhoneInput({ country, onCountryChange, phone, onPhoneChange, disabled = false, dark = false }: {
   country: CountryCode; onCountryChange: (code: CountryCode) => void;
   phone: string; onPhoneChange: (phone: string) => void; disabled?: boolean;
+  /** Underlined dark field for the login window; the country list stays light. */
+  dark?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const selected = PHONE_COUNTRIES.find((c) => c.code === country);
@@ -29,10 +31,10 @@ export function CountryPhoneInput({ country, onCountryChange, phone, onPhoneChan
     "--accent-foreground": "#171717",
     "--input": "#d4d4d4",
   } as React.CSSProperties;
-  return <div style={lightVars} className="flex h-11 w-full min-w-0 items-center rounded-md border border-input bg-background text-foreground focus-within:ring-2 focus-within:ring-ring">
+  return <div style={dark ? undefined : lightVars} className={dark ? "login-field flex w-full min-w-0 items-center" : "flex h-11 w-full min-w-0 items-center rounded-md border border-input bg-background text-foreground focus-within:ring-2 focus-within:ring-ring"}>
     <Popover open={open} onOpenChange={setOpen} modal>
       <PopoverTrigger asChild>
-        <Button type="button" variant="ghost" disabled={disabled} role="combobox" aria-expanded={open} aria-label={`Phone country: ${selected.name}`} className="h-full shrink-0 gap-1.5 rounded-r-none border-r border-input px-2">
+        <Button type="button" variant="ghost" disabled={disabled} role="combobox" aria-expanded={open} aria-label={`Phone country: ${selected.name}`} className={dark ? "h-[42px] shrink-0 gap-1.5 px-0 pr-3 hover:bg-transparent" : "h-full shrink-0 gap-1.5 rounded-r-none border-r border-input px-2"}>
           <CountryFlag code={selected.code} name={selected.name} /><span className="text-xs">+{selected.dial}</span><ChevronsUpDown className="size-3 opacity-60" />
         </Button>
       </PopoverTrigger>

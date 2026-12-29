@@ -230,7 +230,7 @@ function HomePage() {
         <SiteFooter />
       </div>
       <MobileNav />
-      <AppDownloadBanner />
+      <AppDownloadBanner pageReady={heroReady} />
     </div>
   );
 }

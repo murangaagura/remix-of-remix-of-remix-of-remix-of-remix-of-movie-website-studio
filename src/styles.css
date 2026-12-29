@@ -88,17 +88,15 @@
   --color-channel-foreground: var(--channel-foreground);
   --color-app-install: var(--app-install);
   --color-app-install-foreground: var(--app-install-foreground);
-  --color-app-banner: var(--app-banner);
-  --color-app-banner-bar: var(--app-banner-bar);
-  --color-app-banner-foreground: var(--app-banner-foreground);
-  --color-app-banner-muted: var(--app-banner-muted);
-  --color-app-banner-cyan: var(--app-banner-cyan);
   --color-plan-surface: var(--plan-surface);
   --color-plan-foreground: var(--plan-foreground);
   --color-plan-field: var(--plan-field);
   --color-plan-border: var(--plan-border);
   --color-plan-accent: var(--plan-accent);
   --color-plan-button: var(--plan-button);
+  --color-cashier-gold: var(--cashier-gold);
+  --color-cashier-card: var(--cashier-card);
+  --color-cashier-selected: var(--cashier-selected);
   --color-paypal-gold: var(--paypal-gold);
   --color-paypal-gold-hover: var(--paypal-gold-hover);
   --color-paypal-navy: var(--paypal-navy);
@@ -120,14 +118,6 @@
   --gradient-plan-button: linear-gradient(90deg, oklch(0.87 0.13 85), var(--plan-button));
   --app-install: oklch(0.56 0.21 253);
   --app-install-foreground: oklch(0.99 0 0);
-  /* Home page floating App Download billboard: deep sharp obsidian dark, zero blur. */
-  --app-banner: oklch(0.62 0.16 240);
-  --app-banner-bar: oklch(0.25 0.06 255);
-  --app-banner-foreground: oklch(0.98 0 0);
-  --app-banner-muted: oklch(0.94 0.02 240);
-  --app-banner-cyan: oklch(0.8 0.16 70);
-  --app-banner-circle: linear-gradient(140deg, oklch(0.72 0.14 235) 0%, oklch(0.52 0.17 250) 100%);
-  --app-banner-cta: linear-gradient(100deg, oklch(0.84 0.16 80) 0%, oklch(0.78 0.17 62) 100%);
   /* PayPal palette: gold button, navy/blue brand, used for money surfaces. */
   --paypal-gold: oklch(0.85 0.165 83);
   --paypal-gold-hover: oklch(0.8 0.165 80);
@@ -954,26 +944,6 @@
 .tv-promo-timer { animation: wa-exit-bar 9000ms linear forwards; }
 @media (prefers-reduced-motion: reduce) { .tv-promo-timer { animation: none; } }
 
-/* Download billboard uses the MOVIE MAX TV banner palette (15s auto-timeout). */
-.app-banner-surface {
-  background-color: var(--app-banner);
-}
-.app-banner-background-shade {
-  background-image: linear-gradient(90deg, color-mix(in oklab, var(--app-banner) 90%, transparent), color-mix(in oklab, var(--app-banner) 55%, transparent) 48%, color-mix(in oklab, var(--app-banner) 12%, transparent));
-}
-@media (max-width: 767px) {
-  .app-banner-background-shade {
-    background-image: linear-gradient(180deg, color-mix(in oklab, var(--app-banner) 15%, transparent), color-mix(in oklab, var(--app-banner) 72%, transparent) 48%, color-mix(in oklab, var(--app-banner) 90%, transparent));
-  }
-}
-.app-banner-circle { background-image: var(--app-banner-circle); }
-.app-banner-cta { background-image: var(--app-banner-cta); }
-.app-banner-headline-accent {
-  color: var(--tvpromo-accent);
-}
-.app-banner-timer { animation: wa-exit-bar 15000ms linear forwards; }
-@media (prefers-reduced-motion: reduce) { .app-banner-timer { animation: none; } }
-
 /* Movie max Android app shell: two-row header (brand + search, category tabs). */
 .app-gradient { background-image: var(--gradient-app); }
 @media (max-width: 1023px) {
@@ -1061,3 +1031,161 @@ img { -webkit-user-drag: none; }
 @utility bg-plan-gradient { background-image: var(--gradient-plan); }
 @utility bg-plan-header { background-image: var(--gradient-plan-header); }
 @utility bg-plan-cta { background-image: var(--gradient-plan-button); }
+
+/* ---- Youku's membership window (790 x 566) ---- */
+:root {
+  --cashier-gold: rgb(208 153 46);
+  --cashier-ink: rgb(77 8 25);
+  --cashier-card: rgb(249 249 249);
+  --cashier-selected: rgb(255 230 180);
+  --cashier-brown: rgb(115 51 6);
+  --cashier-badge: linear-gradient(90deg, rgb(255 125 49), rgb(255 20 128));
+  --popup-mask: rgb(0 0 0 / 60%);
+  --login-surface: rgb(42 42 50);
+  --login-blue: rgb(0 183 255);
+  --login-text: rgb(245 245 245);
+  --login-muted: rgb(150 150 158);
+  --login-line: rgb(255 255 255 / 12%);
+}
+.cashier-mask { background: var(--popup-mask); }
+.cashier {
+  --plan-surface: rgb(255 255 255);
+  --plan-foreground: var(--cashier-ink);
+  --plan-field: var(--cashier-card);
+  --plan-border: rgb(77 8 25 / 14%);
+  --plan-accent: rgb(214 30 60);
+  --foreground: var(--cashier-ink);
+  --background: rgb(255 255 255);
+  height: 566px; max-height: calc(100dvh - 24px); border-radius: 14px; background: var(--plan-surface); color: var(--cashier-ink);
+}
+.cashier-main { display: flex; min-width: 0; min-height: 0; flex-direction: column; }
+.cashier-user { display: flex; flex-shrink: 0; align-items: center; gap: 8px; height: 82px; padding: 0 60px 12px 24px; background: linear-gradient(90deg, rgb(255 240 212), rgb(255 235 196) 68%, rgb(255 228 173)); }
+.cashier-avatar { display: grid; flex-shrink: 0; place-items: center; width: 40px; height: 40px; border: 1px solid rgb(255 221 154); border-radius: 50%; background: rgb(58 58 60); color: rgb(222 222 222); }
+.cashier-name { font-size: 14px; font-weight: 600; line-height: 24px; }
+.cashier-user-sub { font-size: 12px; line-height: 16px; color: rgb(77 8 25 / 62%); }
+.cashier-login { flex-shrink: 0; height: 28px; padding: 0 11px; border-radius: 14px; background: linear-gradient(rgb(255 222 156), rgb(255 209 117)); font-size: 12px; font-weight: 600; cursor: pointer; }
+.cashier-tabs { position: relative; display: grid; flex-shrink: 0; grid-template-columns: 1fr 1fr; height: 64px; margin-top: -12px; overflow: hidden; border-radius: 14px 14px 0 0; background: rgb(253 242 220); }
+.cashier-tab { position: relative; isolation: isolate; min-width: 0; padding: 8px 10px 0; text-align: center; color: var(--cashier-brown); cursor: pointer; }
+.cashier-tab[aria-pressed="true"]::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: 14px 14px 0 0; background: var(--plan-surface); }
+.cashier-tab[aria-pressed="true"]::after { content: ""; position: absolute; z-index: -1; top: 6px; bottom: 0; width: 24px; background: var(--plan-surface); }
+.cashier-tab[aria-pressed="true"]:first-child::after { right: -5px; transform: skewX(9deg); }
+.cashier-tab[aria-pressed="true"]:last-child::after { left: -5px; transform: skewX(-9deg); }
+.cashier-tab-title { display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 14px; line-height: 30px; }
+.cashier-tab[aria-pressed="true"] .cashier-tab-title { font-size: 17px; font-weight: 500; color: var(--cashier-ink); }
+.cashier-tab-desc { display: block; overflow: hidden; font-size: 12px; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; opacity: 0.8; }
+.cashier-gem { width: 22px; height: 22px; padding: 2px; color: rgb(238 120 40); fill: rgb(255 206 130); }
+.cashier-gem-svip { color: rgb(110 40 120); fill: rgb(228 130 190); }
+.cashier-body { padding: 0 20px 16px; }
+.cashier-plans { position: relative; display: flex; gap: 9px; padding: 30px 0 10px; overflow-x: auto; scrollbar-width: none; }
+.cashier-plan { position: relative; display: flex; flex: 1 0 133px; flex-direction: column; align-items: center; min-width: 0; height: 200px; padding-top: 30px; border-radius: 14px; background: var(--cashier-card); color: rgb(34 34 34); cursor: pointer; }
+.cashier-plan:hover { background: rgb(255 246 226); }
+.cashier-plan-current, .cashier-plan-current:hover { flex: 1.65 0 200px; background: var(--cashier-selected); color: var(--cashier-ink); cursor: default; }
+.cashier-badge { position: absolute; left: 0; top: -12px; padding: 4px 6px; border-radius: 8px 2px; background: rgb(255 249 235); font-size: 12px; line-height: 16px; color: rgb(150 100 12); }
+.cashier-plan-current .cashier-badge { background: var(--cashier-badge); color: rgb(255 255 255); }
+.cashier-plan-name { max-width: 100%; padding: 0 4px; overflow: hidden; font-size: 15px; font-weight: 600; line-height: 36px; text-overflow: ellipsis; white-space: nowrap; color: rgb(102 102 102); }
+.cashier-plan-price { display: flex; align-items: baseline; font-family: var(--font-digits); font-size: 28px; font-weight: 700; line-height: 64px; letter-spacing: -0.02em; white-space: nowrap; }
+.cashier-plan-price small { margin-right: 3px; font-size: 13px; font-weight: 600; letter-spacing: 0; }
+.cashier-plan-note { font-size: 13px; line-height: 20px; color: rgb(125 85 78); }
+.cashier-plan-current .cashier-plan-name { font-size: 18px; color: inherit; }
+.cashier-plan-current .cashier-plan-price { font-size: 44px; }
+.cashier-plan-current .cashier-plan-price small { font-size: 19px; }
+.cashier-plan-current .cashier-plan-note { color: var(--cashier-brown); }
+.cashier-arrow { position: absolute; z-index: 2; top: 110px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgb(255 255 255 / 90%); box-shadow: 0 2px 8px rgb(0 0 0 / 20%); color: var(--cashier-gold); cursor: pointer; }
+.cashier-desc { padding-left: 8px; font-size: 12px; line-height: 22px; color: rgb(0 0 0 / 60%); }
+.cashier-desc::before { content: "•"; margin-right: 6px; }
+.cashier-heading { margin-top: 13px; font-size: 17px; font-weight: 600; line-height: 24px; color: rgb(0 0 0); }
+.cashier-heading small { margin-left: 4px; font-size: 12px; font-weight: 400; color: rgb(0 0 0 / 60%); }
+.cashier-benefits { width: 100%; margin-top: 8px; border-collapse: separate; border-spacing: 0; border-radius: 12px; background: var(--cashier-card); font-size: 13px; text-align: center; color: rgb(34 34 34); }
+.cashier-benefits :is(th, td) { height: 46px; padding: 0 8px; border-bottom: 1px solid rgb(0 0 0 / 6%); font-weight: 500; }
+.cashier-benefits thead th { font-size: 16px; font-weight: 800; font-style: italic; }
+.cashier-benefits thead th:nth-child(2) { font-size: 14px; font-style: normal; font-weight: 600; }
+.cashier-benefits tbody th { text-align: left; padding-left: 16px; font-size: 12px; }
+.cashier-benefits[data-tier="vip"] :is(th, td):nth-child(3), .cashier-benefits[data-tier="svip"] :is(th, td):nth-child(4) { background: rgb(255 247 222); color: rgb(176 92 0); }
+.cashier-benefits tbody tr:last-child > * { border-bottom: 0; }
+.cashier-pay { position: relative; min-width: 0; padding: 28px 20px 16px; text-align: center; }
+.cashier-total { display: flex; align-items: baseline; justify-content: center; font-family: var(--font-digits); font-size: 44px; font-weight: 700; line-height: 48px; letter-spacing: -0.02em; white-space: nowrap; }
+.cashier-total span { margin-right: 4px; font-family: var(--font-sans); font-size: 14px; font-weight: 600; letter-spacing: 0; color: rgb(34 34 34); }
+.cashier-total small { margin-right: 3px; font-size: 20px; letter-spacing: 0; }
+.cashier-pill { display: inline-block; max-width: 100%; margin-top: 6px; padding: 0 12px; overflow: hidden; border-radius: 7px; background: linear-gradient(90deg, rgb(214 72 10), rgb(222 0 98)); font-size: 13px; line-height: 24px; text-overflow: ellipsis; white-space: nowrap; color: rgb(255 255 255); }
+.cashier-qr { position: relative; width: 166px; height: 166px; margin: 16px auto 0; padding: 6px; background: linear-gradient(var(--cashier-gold) 0 0) 0 0 / 12px 2px, linear-gradient(var(--cashier-gold) 0 0) 0 0 / 2px 12px, linear-gradient(var(--cashier-gold) 0 0) 100% 0 / 12px 2px, linear-gradient(var(--cashier-gold) 0 0) 100% 0 / 2px 12px, linear-gradient(var(--cashier-gold) 0 0) 0 100% / 12px 2px, linear-gradient(var(--cashier-gold) 0 0) 0 100% / 2px 12px, linear-gradient(var(--cashier-gold) 0 0) 100% 100% / 12px 2px, linear-gradient(var(--cashier-gold) 0 0) 100% 100% / 2px 12px; background-repeat: no-repeat; }
+.cashier-qr img { width: 100%; height: 100%; }
+.cashier-qr-mask { display: flex; height: 100%; flex-direction: column; align-items: center; justify-content: center; background: rgb(255 250 250); font-size: 14px; line-height: 20px; color: rgb(150 100 12); }
+.cashier-qr-mask button { height: 36px; margin-top: 12px; padding: 0 14px; border-radius: 4px; background: linear-gradient(90deg, rgb(255 204 102), rgb(255 221 153)); color: rgb(80 22 24); cursor: pointer; }
+.cashier-channel { display: flex; align-items: center; justify-content: center; gap: 4px; padding-top: 8px; font-size: 11px; line-height: 18px; color: rgb(80 22 24); }
+.cashier-form { text-align: left; }
+.cashier-legal { margin-top: 10px; font-size: 11px; text-align: center; color: rgb(77 8 25 / 65%); }
+.cashier-legal a { text-decoration: underline; }
+.cashier-close { position: absolute; z-index: 3; right: 8px; top: 8px; display: grid; place-items: center; width: 36px; height: 36px; color: rgb(77 8 25 / 75%); cursor: pointer; }
+@media (min-width: 768px) {
+  .cashier-user { padding-right: 20px; border-radius: 14px 3px 0 0; }
+  .cashier-body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+  .cashier-pay { overflow-y: auto; scrollbar-width: none; border-left: 1px solid rgb(255 176 120 / 60%); background: linear-gradient(115deg, rgb(255 250 240), transparent 45%); }
+  .cashier-pay:not(:has(.cashier-form)) { padding-top: 100px; }
+}
+@media (max-width: 767px) {
+  .cashier { height: auto; max-height: 88dvh; }
+  .cashier-plan { flex-basis: 104px; height: 176px; padding-top: 22px; }
+  .cashier-plan-current, .cashier-plan-current:hover { flex-basis: 148px; }
+  .cashier-plan-price { font-size: 22px; }
+  .cashier-plan-current .cashier-plan-price { font-size: 32px; }
+}
+
+/* ---- Youku's login window (835 x 580) ---- */
+.login-box { height: auto; max-height: calc(100dvh - 24px); border-radius: 8px; background: var(--login-surface); color: var(--login-text); }
+.login-box:focus, .cashier:focus, .home-pop-box:focus { outline: none; }
+.login-cover { position: relative; display: none; background-position: center; background-size: cover; }
+.login-cover-brand { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: rgb(255 255 255); }
+.login-cover-brand img { width: 88px; height: 88px; object-fit: contain; filter: brightness(0) invert(1); }
+.login-cover-brand strong { margin-top: 8px; font-size: 30px; font-weight: 800; letter-spacing: 0.02em; }
+.login-cover-brand em { margin-top: 30px; font-size: 15px; letter-spacing: 0.12em; }
+.login-content { display: flex; min-width: 0; flex-direction: column; padding: 58px 24px 24px; }
+.login-tabs { display: flex; justify-content: space-around; margin-bottom: 20px; }
+.login-tab { position: relative; font-size: 16px; line-height: 38px; cursor: pointer; }
+.login-tab[aria-selected="true"] { color: var(--login-blue); }
+.login-tab[aria-selected="true"]::after { content: ""; position: absolute; bottom: 0; left: 50%; width: 32px; height: 2px; margin-left: -16px; background: var(--login-blue); }
+.login-form { display: flex; flex-direction: column; gap: 10px; }
+.login-field { position: relative; }
+.login-field input { width: 100%; height: 42px; border: 0; border-bottom: 1px solid var(--login-line); background: transparent; font-size: 14px; color: rgb(255 255 255); outline: none; }
+.login-field input::placeholder { color: var(--login-muted); }
+.login-field input:focus { border-bottom-color: var(--login-blue); }
+.login-eye { position: absolute; right: 0; top: 0; display: grid; place-items: center; width: 42px; height: 42px; color: var(--login-muted); cursor: pointer; }
+.login-submit { width: 100%; height: 48px; margin-top: 26px; border-radius: 30px; background: linear-gradient(90deg, rgb(0 211 255), rgb(0 183 255)); font-size: 16px; font-weight: 500; color: rgb(255 255 255); cursor: pointer; }
+.login-submit:hover { filter: brightness(1.06); }
+.login-submit:disabled { opacity: 0.6; }
+.login-other { margin-top: auto; padding-top: 24px; }
+.login-other p { display: flex; align-items: center; justify-content: space-between; font-size: 13px; line-height: 18px; color: var(--login-muted); }
+.login-other p::before, .login-other p::after { content: ""; width: 25%; height: 1px; background: var(--login-line); }
+.login-google { display: grid; place-items: center; width: 36px; height: 36px; margin: 20px auto 0; border-radius: 50%; background: rgb(255 255 255); cursor: pointer; }
+.login-google:hover { filter: brightness(0.92); }
+.login-agree { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 5px; margin-top: 22px; font-size: 13px; line-height: 20px; color: var(--login-muted); }
+.login-agree input { appearance: none; width: 13px; height: 13px; margin-right: 3px; border: 1px solid rgb(255 255 255); border-radius: 50%; cursor: pointer; }
+.login-agree input:checked { border-color: var(--login-blue); background: radial-gradient(circle, var(--login-blue) 45%, transparent 50%); }
+.login-agree a { color: var(--login-blue); }
+.login-close { position: absolute; right: 15px; top: 15px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgb(255 255 255 / 10%); color: rgb(255 255 255); cursor: pointer; }
+.login-close:hover { background: rgb(255 255 255 / 20%); }
+@media (min-width: 768px) {
+  .login-box { height: 580px; }
+  .login-cover { display: block; }
+  .login-content { padding: 58px 67px 22px; overflow-y: auto; scrollbar-width: none; }
+  .login-tabs { margin-bottom: 34px; }
+  .login-content[data-mode="signup"] .login-tabs { margin-bottom: 12px; }
+  .login-content[data-mode="signup"] .login-submit { margin-top: 14px; }
+  .login-content[data-mode="signup"] .login-google { margin-top: 12px; }
+  .login-content[data-mode="signup"] .login-agree { margin-top: 12px; }
+}
+
+/* ---- Youku's home page pop-up ad ---- */
+@keyframes home-pop-enter { from { opacity: 0; } to { opacity: 1; } }
+.home-pop { position: fixed; inset: 0; z-index: 9998; background: var(--popup-mask); animation: home-pop-enter 0.35s linear forwards; }
+.home-pop-box { position: absolute; left: 50%; top: 50%; width: 30vw; min-width: 330px; max-width: 576px; aspect-ratio: 1; transform: translate(-50%, -50%); container-type: inline-size; }
+.home-pop-art { position: absolute; inset: 0; display: block; color: rgb(255 255 255); text-align: center; }
+.home-pop-frame { position: absolute; inset: 0; width: 100%; height: 100%; }
+.home-pop-cast { position: absolute; left: 9%; top: 0; width: 82%; height: 82%; object-fit: contain; mask-image: linear-gradient(rgb(0 0 0) 52%, transparent 74%); }
+.home-pop-copy { position: absolute; inset: 57% 9% auto; }
+.home-pop-title { font-size: 10.4cqw; font-style: italic; font-weight: 900; line-height: 1; letter-spacing: -0.02em; text-transform: uppercase; white-space: nowrap; text-shadow: 0 0.6cqw 0 rgb(66 8 110), 0 1.2cqw 2.4cqw rgb(0 0 0 / 70%); }
+.home-pop-sub { margin-top: 1.6cqw; font-size: 4.6cqw; font-weight: 600; line-height: 1.32; text-shadow: 0 1px 4px rgb(0 0 0 / 80%); }
+.home-pop-btn { position: absolute; left: 25.5%; top: 85%; display: grid; place-items: center; width: 49%; height: 12.6%; font-size: 6.6cqw; font-weight: 800; }
+.home-pop-btn svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.home-pop-btn span { position: relative; text-shadow: 0 1px 3px rgb(60 0 0 / 80%); }
+.home-pop-art:hover .home-pop-btn { filter: brightness(1.12); }
+.home-pop-close { position: absolute; right: 10px; top: 10px; display: grid; place-items: center; width: 26px; height: 26px; color: rgb(255 255 255); cursor: pointer; }

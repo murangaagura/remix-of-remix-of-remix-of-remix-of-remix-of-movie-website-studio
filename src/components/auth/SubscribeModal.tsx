@@ -1,20 +1,11 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { Link } from "@tanstack/react-router";
 
 const WhopEmbed = lazy(() => import("@/components/auth/WhopEmbed"));
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import {
-  BadgeCheck,
-  Ban,
-  CreditCard,
-  Crown,
-  Gem,
-  Loader2,
-  MonitorPlay,
-  QrCode,
-  Sparkles,
-  Wallet,
-} from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Crown, Gem, Loader2, QrCode, UserRound, X } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DEFAULT_PLANS, getPlans, type PlansSetting } from "@/lib/admin";
 import { useAuth } from "@/hooks/useAuth";
@@ -50,12 +41,6 @@ import { ApplePayLogo, CardLogo, GooglePayLogo, MobileMoneyLogo, PayPalLogo } fr
 
 const TAGS: Record<string, string> = { daily: "Try it", "s-monthly": "Popular" };
 
-
-const PERKS = [
-  { icon: Sparkles, label: "Premium contents" },
-  { icon: MonitorPlay, label: "720P / 1080P / 4K quality" },
-  { icon: Ban, label: "No ads" },
-];
 
 type Phase = "idle" | "phone" | "card" | "waiting" | "done" | "failed";
 
@@ -95,7 +80,6 @@ export function SubscribeModal({
   const [phone, setPhone] = useState("");
   const [status, setStatus] = useState("");
   const [qr, setQr] = useState("");
-  const [showScan, setShowScan] = useState(false);
   const [method, setMethod] = useState<ModalMethod>("mobile_money");
   /** Card, Apple Pay and Google Pay all pay inside Whop's on-page checkout. */
   const isWhop = method === "card" || method === "apple_pay" || method === "google_pay";
@@ -115,6 +99,7 @@ export function SubscribeModal({
   const settings = useQuery({ queryKey: ["plans"], queryFn: getPlans });
   const source = plansOverride ?? settings.data ?? DEFAULT_PLANS;
 
+  const planList = useRef<HTMLDivElement>(null);
   const liveTx = useRef<Row | null>(null);
   const linkTx = useRef<Row | null>(null);
   /** Payments whose failure was already shown — never pop the failed window again for them. */
@@ -371,125 +356,117 @@ export function SubscribeModal({
     }
   };
 
+  // Phones show the plans in a sideways list: keep the chosen one in view.
+  const chosenId = raw?.id;
+  useEffect(() => {
+    if (!open) return;
+    const frame = requestAnimationFrame(() => {
+      const list = planList.current;
+      const card = list?.querySelector<HTMLElement>(".cashier-plan-current");
+      if (list && card) list.scrollTo({ left: card.offsetLeft - (list.clientWidth - card.offsetWidth) / 2 });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open, tier, chosenId]);
+
+  const signIn = () => window.dispatchEvent(new Event("luofilm:open-auth"));
+  const scrollPlans = (dir: 1 | -1) => planList.current?.scrollBy({ left: dir * 240, behavior: "smooth" });
+  const length = plan.days >= 365 ? "12 months" : plan.days < 1 ? `${raw?.hours ?? 24} hours` : plan.days === 1 ? "24 hours" : `${plan.days} days`;
+  const accountName = String(user?.name || profile?.["display_name"] || user?.email?.split("@")[0] || "My account");
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange} modal={false}>
       {/* Non-modal so PayPal/Whop windows (added outside this dialog) stay clickable and typeable. */}
-      {open && <div aria-hidden className="fixed inset-0 z-40 bg-background/70 backdrop-blur-sm" />}
+      {open && createPortal(<div aria-hidden className="cashier-mask fixed inset-0 z-50" />, document.body)}
       <DialogContent
+        hideCloseButton
+        onOpenAutoFocus={(e) => {
+          e.preventDefault();
+          (e.currentTarget as HTMLElement | null)?.focus();
+        }}
         onInteractOutside={(e) => e.preventDefault()}
-        className={`w-[calc(100vw-1rem)] overflow-hidden rounded-[7px] border-0 bg-plan-surface bg-plan-gradient p-0 text-plan-foreground shadow-2xl sm:rounded-lg max-h-[86dvh] max-w-[330px] sm:max-w-[760px]`}>
+        className="cashier block w-[calc(100vw-1rem)] max-w-[790px] gap-0 overflow-y-auto border-0 p-0 md:grid md:grid-cols-[minmax(0,544px)_minmax(0,1fr)] md:overflow-hidden"
+      >
         <DialogHeader className="sr-only">
           <DialogTitle>Choose your membership</DialogTitle>
         </DialogHeader>
 
-        <div className="flex items-center gap-2.5 bg-plan-header px-4 py-2.5 sm:gap-3 sm:px-5 sm:py-4">
-          <div className="grid size-8 shrink-0 place-items-center rounded-full bg-foreground/10 text-vip sm:size-10">
-            <Crown className="size-4 sm:size-5" />
+        <div className="cashier-main">
+          <div className="cashier-user">
+            <span className="cashier-avatar"><UserRound className="size-6" /></span>
+            <div className="min-w-0 flex-1">
+              <p className="cashier-name truncate">{user ? accountName : "Login / Register"}</p>
+              <p className="cashier-user-sub">
+                {user ? (customPlan?.blurb ?? "Choose a plan to unlock every movie, series and episode") : "Log in to buy a plan and watch on all your devices"}
+              </p>
+            </div>
+            {!user && <button type="button" onClick={signIn} className="cashier-login">Login now</button>}
           </div>
-          <div className="min-w-0">
-            <p className="text-[14px] font-bold sm:text-[15px]">{customPlan ? customPlan.name : "Membership"}</p>
-            <p className="truncate text-[11px] opacity-70 sm:text-[12px]">
-              {customPlan?.blurb ?? "Unlock every movie, series and episode."}
-            </p>
-          </div>
-        </div>
 
-        <div className={`grid min-w-0 gap-0 overflow-y-auto overscroll-contain max-h-[calc(86dvh-52px)] md:grid-cols-[1fr_260px]`}>
-          <div className="min-w-0 p-2.5 sm:p-5">
-
-            {customPlan ? (
-              <div className="rounded-lg bg-foreground/[0.06] p-4 ring-1 ring-foreground/10">
-                <p className="text-[12px] font-semibold opacity-70">You are paying for</p>
-                <p className="mt-1 text-[18px] font-black">{customPlan.name}</p>
-                <p className="mt-1 text-[22px] font-black">
-                  <span className="text-[13px] font-bold">{country.currency} </span>
-                  {formatAmount(localPrice, "").trim()}
-                </p>
-                <p className="mt-0.5 text-[11px] opacity-70">US${customPlan.usd.toFixed(2)} · {customPlan.days >= 365 ? "12 months" : `${customPlan.days} days`}</p>
-              </div>
-            ) : (<>
-            <div className="grid grid-cols-2 overflow-hidden rounded-lg bg-foreground/[0.06] p-1 shadow-sm">
+          {!customPlan && (
+            <div className="cashier-tabs">
               {(Object.keys(TIERS) as Array<"vip" | "svip">).map((k) => {
                 const T = TIERS[k];
                 const Icon = T.icon;
-                const on = tier === k;
                 return (
                   <button
                     key={k}
                     type="button"
+                    aria-pressed={tier === k}
                     onClick={() => {
                       setTier(k);
-                      setSelected(TIERS[k].plans[0]?.id ?? 'monthly');
+                      setSelected(TIERS[k].plans[0]?.id ?? "monthly");
                       setPhase("idle");
                       setPaypalTx(null);
                     }}
-                    className={`rounded-xl px-3 py-2 text-left transition ${
-                      on ? "bg-foreground/[0.14]" : "opacity-60 hover:opacity-90"
-                    }`}
+                    className="cashier-tab"
                   >
-                    <span className="flex items-center gap-1.5 text-[14px] font-bold">
-                      <Icon
-                        className={`size-4 ${k === "svip" ? "text-[oklch(0.6_0.2_300)]" : "text-[oklch(0.7_0.15_30)]"}`}
-                      />
-                      {T.label}
-                    </span>
-                    <span className="mt-0.5 block truncate text-[11px] opacity-70">{T.blurb}</span>
+                    <span className="cashier-tab-title"><Icon className={k === "svip" ? "cashier-gem cashier-gem-svip" : "cashier-gem"} />{T.label}</span>
+                    <span className="cashier-tab-desc">{T.blurb}</span>
                   </button>
                 );
               })}
             </div>
+          )}
 
-            <div className="mt-2 grid grid-cols-3 gap-1.5 sm:mt-4 sm:gap-3">
-              {active.plans.map((p) => {
-                const on = selected === p.id;
-                return (
+          <div className="cashier-body">
+            <div className="relative">
+              {!customPlan && active.plans.length > 3 && (
+                <>
+                  <button type="button" aria-label="Earlier plans" onClick={() => scrollPlans(-1)} className="cashier-arrow left-0"><ChevronLeft className="size-5" /></button>
+                  <button type="button" aria-label="More plans" onClick={() => scrollPlans(1)} className="cashier-arrow -right-3.5"><ChevronRight className="size-5" /></button>
+                </>
+              )}
+              <div ref={planList} className="cashier-plans">
+                {customPlan ? (
+                  <div className="cashier-plan cashier-plan-current">
+                    <span className="cashier-plan-name">{customPlan.name}</span>
+                    <span className="cashier-plan-price"><small>{country.currency}</small>{formatAmount(localPrice, "").trim()}</span>
+                    <span className="cashier-plan-note">US${customPlan.usd.toFixed(2)} · {length}</span>
+                  </div>
+                ) : active.plans.map((p) => (
                   <button
                     key={p.id}
                     type="button"
+                    aria-pressed={raw?.id === p.id}
                     onClick={() => {
                       setSelected(p.id);
                       setPhase("idle");
                       setPaypalTx(null);
                     }}
-                    className={`relative min-w-0 rounded-xl px-1 pb-2 pt-5 text-center transition sm:rounded-lg sm:px-3 sm:pb-4 sm:pt-6 ${
-                      on
-                        ? "bg-vip/15 ring-2 ring-vip"
-                        : "bg-foreground/[0.06] ring-1 ring-foreground/10 hover:bg-foreground/[0.1]"
-                    }`}
+                    className={`cashier-plan ${raw?.id === p.id ? "cashier-plan-current" : ""}`}
                   >
-                    {TAGS[p.id] && (
-                      <span className="absolute left-0 top-0 rounded-br-xl rounded-tl-xl bg-[linear-gradient(100deg,oklch(0.72_0.19_25),oklch(0.75_0.17_40))] px-1.5 py-0.5 text-[9px] font-bold text-white sm:rounded-br-2xl sm:rounded-tl-2xl sm:px-2 sm:py-1 sm:text-[10px]">
-                        {TAGS[p.id]}
-                      </span>
-                    )}
-                    <p className="truncate text-[10px] font-semibold leading-tight sm:text-[13px]">{p.name}</p>
-                    <p className="mt-1 text-[13px] font-black leading-none sm:mt-2 sm:text-[22px]">
-                      <span className="text-[9px] font-bold sm:text-[13px]">{country.currency} </span>
-                      {formatAmount(convertPrice(p.price, country), "").trim()}
-                    </p>
-
-                    <p className="mt-0.5 text-[10px] opacity-70 sm:mt-1 sm:text-[11px]">
-                      {p.hours ? `${p.hours} hours` : p.days === 1 ? "24 hours" : `${p.days} days`}
-                    </p>
-                    <p className="mt-1 hidden text-[11px] leading-snug opacity-60 sm:mt-2 sm:block">{p.note}</p>
-                    <p className="mt-0.5 text-[9px] font-semibold opacity-70 sm:mt-1 sm:text-[10px]">
-                      {Number(p.devices ?? 1)} {Number(p.devices ?? 1) === 1 ? "device" : "devices"}
-                    </p>
-
+                    {TAGS[p.id] && <span className="cashier-badge">{TAGS[p.id]}</span>}
+                    <span className="cashier-plan-name">{p.name}</span>
+                    <span className="cashier-plan-price"><small>{country.currency}</small>{formatAmount(convertPrice(p.price, country), "").trim()}</span>
+                    <span className="cashier-plan-note">{p.hours ? `${p.hours} hours` : p.days === 1 ? "24 hours" : `${p.days} days`}</span>
+                    <span className="cashier-plan-note">{Number(p.devices ?? 1)} {Number(p.devices ?? 1) === 1 ? "device" : "devices"}</span>
                   </button>
-                );
-              })}
+                ))}
+              </div>
             </div>
-            </>)}
+            {!customPlan && raw?.note && <p className="cashier-desc">{plan.name}: {raw.note}</p>}
 
-
-            <div className="mt-3 sm:mt-4">
-              <p className="text-[11px] font-semibold opacity-70">
-                Payment method
-                <span className="ml-1 font-normal opacity-70">
-                  · {country.name} ({country.currency})
-                </span>
-              </p>
+            <h3 className="cashier-heading">Payment method <small>{country.name} ({country.currency})</small></h3>
               <div className={`mt-1.5 grid gap-1.5 sm:gap-2 grid-flow-col auto-cols-fr`}>
                 {methods.map((m) => {
                   const on = method === m.id;
@@ -504,10 +481,10 @@ export function SubscribeModal({
                         setStatus("");
                         setPaypalTx(null);
                       }}
-                      className={`flex h-[44px] min-w-0 flex-col sm:h-[52px] items-center justify-center gap-1 rounded-xl bg-white px-1.5 text-plan-surface transition ${
+                      className={`flex h-[44px] min-w-0 flex-col sm:h-[52px] items-center justify-center gap-1 rounded-[10px] bg-cashier-card px-1.5 transition ${
                         on
-                          ? "ring-2 ring-vip"
-                          : "opacity-75 ring-1 ring-foreground/10 hover:opacity-100"
+                          ? "bg-cashier-selected"
+                          : "hover:bg-cashier-selected/50"
                       }`}
                     >
                       {m.id === "mobile_money" ? (
@@ -521,68 +498,23 @@ export function SubscribeModal({
                       ) : (
                         <ApplePayLogo />
                       )}
-                      <span className="block max-w-full truncate text-[8.5px] font-bold leading-none opacity-70 sm:text-[9.5px]">{m.label}</span>
+                      <span className="block max-w-full truncate text-[8.5px] font-semibold leading-[1.3] opacity-80 sm:text-[10px]">{m.label}</span>
                     </button>
                   );
                 })}
               </div>
-            </div>
-
-            <div className="mt-3 hidden rounded-lg bg-plan-header p-4 sm:mt-4 sm:block">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-[11px] opacity-70">Selected Plan</p>
-                  <p className="text-[18px] font-black leading-tight">{plan.name}</p>
-                </div>
-                <div className="grid size-9 place-items-center rounded-xl bg-[oklch(0.35_0.05_70)] text-[oklch(0.88_0.13_85)]">
-                  <BadgeCheck className="size-5" />
-                </div>
+            {!customPlan && (
+              <div className="hidden md:block">
+                <h3 className="cashier-heading">{tier === "svip" ? "SVIP" : "VIP"} member benefits</h3>
+                <MemberBenefits tier={tier} />
               </div>
-              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
-                {PERKS.map((perk) => (
-                  <span key={perk.label} className="flex items-center gap-1.5 text-[12px] font-medium">
-                    <span className="grid size-5 place-items-center rounded-full bg-[oklch(0.3_0.04_70)] text-[oklch(0.9_0.12_85)]">
-                      <perk.icon className="size-3" />
-                    </span>
-                    {perk.label}
-                  </span>
-                ))}
-              </div>
-              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-foreground/10 pt-3 text-[12px]">
-                <span className="flex items-center gap-1.5 font-semibold">
-                  <img
-                    src={flagUrl(country)}
-                    alt=""
-                    className="h-[13px] w-[20px] rounded-[2px] object-cover ring-1 ring-foreground/10"
-                  />
-                  {country.name} · {formatAmount(localPrice, country.currency)}
-                </span>
-                {momo && (
-                  <span className="opacity-70">
-                    Number format: <span className="font-semibold">{phoneFormat(country)}</span>
-                  </span>
-                )}
-                <span className="opacity-70">{country.providers.join(" · ")}</span>
-              </div>
-            </div>
+            )}
           </div>
+        </div>
 
-          <aside className="flex min-w-0 flex-col justify-between border-foreground/10 bg-foreground/[0.06] px-3 pb-3 pt-1 sm:p-5 md:border-l">
-            <div className="min-w-0">
-              <p className="text-[11px] opacity-70 sm:text-[12px]">Payment</p>
-              <p className="text-[20px] font-black leading-none sm:text-[30px]">
-                {formatAmount(localPrice, country.currency)}
-              </p>
-
-              <p className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold opacity-70">
-                <img
-                  src={flagUrl(country)}
-                  alt=""
-                  className="h-[12px] w-[18px] rounded-[2px] object-cover ring-1 ring-foreground/10"
-                />
-                {country.name} · {country.currency}
-              </p>
-
+        <aside className="cashier-pay">
+          <p className="cashier-total"><span>Pay</span><small>{country.currency}</small>{formatAmount(localPrice, "").trim()}</p>
+          <p className="cashier-pill">{plan.name}</p>
               {notice && (
                 <p className="mt-2 text-[10.5px] font-semibold leading-snug text-plan-accent">
                   {notice === "low"
@@ -591,6 +523,27 @@ export function SubscribeModal({
                 </p>
               )}
 
+          <div className="cashier-qr">
+            {user && qr ? (
+              <img src={qr} alt="Scan to pay on your phone" />
+            ) : (
+              <div className="cashier-qr-mask">
+                {user ? <Loader2 className="size-6 animate-spin" /> : (
+                  <>
+                    <Link to="/terms" target="_blank">Membership terms</Link>
+                    <Link to="/privacy" target="_blank">Privacy policy</Link>
+                    <button type="button" onClick={signIn}>Agree and pay</button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+          <p className="cashier-channel">
+            <QrCode className="size-3.5" /> Scan to pay on your phone
+          </p>
+
+          {user && (
+            <div className="cashier-form">
               {phase === "card" && whopUrl && !isWhop && (
                 <div className="mt-3 rounded-lg bg-foreground/[0.06] p-4 text-center ring-1 ring-foreground/10">
                   <Loader2 className="mx-auto size-5 animate-spin opacity-60" />
@@ -599,46 +552,15 @@ export function SubscribeModal({
                     href={whopUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-2 inline-block rounded-full bg-[oklch(0.88_0.11_82)] px-4 py-2 text-[11px] font-bold text-[oklch(0.3_0.06_60)]"
+                    className="mt-2 inline-block rounded-full bg-plan-cta px-4 py-2 text-[11px] font-semibold"
                   >
                     Reopen the payment page
                   </a>
                 </div>
               )}
 
-              {qr && (phase === "idle" || phase === "card") && (
-                <>
-                  <div className="mt-4 hidden rounded-lg bg-white p-3 text-center text-plan-surface md:block">
-                    <img src={qr} alt="Scan to pay on your phone" className="mx-auto size-[150px]" />
-                    <p className="mt-2 text-[10px] opacity-60">Scan to pay from another device</p>
-                  </div>
-
-                  {/* Mobile: the scan code stays collapsed so the sheet keeps its size. */}
-                  <button
-                    type="button"
-                    onClick={() => setShowScan((v) => !v)}
-                    className="mt-2 flex w-full items-center justify-between rounded-full bg-foreground/[0.06] px-3 py-2 text-[11px] font-semibold ring-1 ring-foreground/10 md:hidden"
-                  >
-                    <span className="flex items-center gap-1.5">
-                      <QrCode className="size-3.5" />
-                      {showScan ? "Hide scan code" : "Show scan code"}
-                    </span>
-                    <span className="opacity-60">{formatAmount(localPrice, country.currency)}</span>
-                  </button>
-                  {showScan && (
-                    <div className="mt-2 rounded-lg bg-white p-3 text-center text-plan-surface md:hidden">
-                      <img src={qr} alt="Scan to pay on your phone" className="mx-auto size-[130px]" />
-                      <p className="mt-1 text-[10px] opacity-60">
-                        {plan.name} · {formatAmount(localPrice, country.currency)}
-                      </p>
-                    </div>
-                  )}
-                </>
-              )}
-
-
               {method === "mobile_money" && phase !== "done" && (
-                <div className="mt-2 sm:mt-4">
+                <div className="mt-3">
                   <label className="text-[11px] font-semibold opacity-70">
                     <img
                       src={flagUrl(country)}
@@ -647,7 +569,7 @@ export function SubscribeModal({
                     />
                     {country.name} mobile money number
                   </label>
-                  <div className="mt-1 flex h-10 w-full items-center gap-2 rounded-md bg-plan-field pl-3 pr-4 ring-1 ring-plan-border focus-within:ring-2 focus-within:ring-[oklch(0.82_0.1_65)] sm:h-11">
+                  <div className="mt-1 flex h-10 w-full items-center gap-2 rounded-md bg-plan-field pl-3 pr-4 ring-1 ring-plan-border focus-within:ring-2 focus-within:ring-cashier-gold">
                     <img
                       src={flagUrl(country)}
                       alt={country.name}
@@ -678,23 +600,12 @@ export function SubscribeModal({
               )}
 
               {(phase === "waiting" || phase === "done" || phase === "failed") && (
-                <p className="mt-2 flex items-start gap-2 text-[11.5px] leading-relaxed opacity-75 sm:mt-4 sm:text-[12px]">
+                <p className="mt-3 flex items-start gap-2 text-[12px] leading-relaxed" role="status">
                   {phase === "waiting" && <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin" />}
                   {status}
                 </p>
               )}
-
-              {phase === "idle" && (
-                <p className="mt-2 text-[10.5px] leading-snug opacity-65 sm:mt-4 sm:text-[11px]">
-                  {method === "mobile_money"
-                    ? `Pay with ${country.providers.join(", ")}. Your membership starts the moment payment is confirmed.`
-                    : "Pay securely with your card or wallet. Your membership starts the moment payment is confirmed."}
-                </p>
-              )}
-            </div>
-
-
-            <div className="mt-3 sm:mt-6">
+              <div className="mt-3">
               {method === "paypal" && paypalTx && phase !== "done" && (
                 <PayPalButtons
                   tx={paypalTx}
@@ -746,7 +657,7 @@ export function SubscribeModal({
                 onClick={() => {
                   if (phase === "idle" || phase === "failed") void payCard();
                 }}
-                className="sticky bottom-0 flex h-10 w-full items-center sm:static justify-center gap-2 rounded-[4px] bg-plan-cta text-[14px] font-medium text-vip-foreground transition hover:brightness-105 disabled:opacity-60 sm:h-12 sm:text-[15px]"
+                className="flex h-11 w-full items-center justify-center rounded-[4px] bg-plan-cta text-[14px] font-medium transition hover:brightness-105 disabled:opacity-60"
               >
                 {phase === "waiting"
                   ? "Waiting for payment…"
@@ -758,13 +669,13 @@ export function SubscribeModal({
                           ? "Try again"
                           : `Pay with ${METHODS.find((m) => m.id === method)?.label}`}
               </button>}
-              <p className="mt-2 text-center text-[9.5px] opacity-55 sm:mt-3 sm:text-[10px]">
-                By continuing you agree to the Membership Agreement.
-              </p>
+              </div>
+              <p className="cashier-legal">By continuing you agree to the <Link to="/terms" target="_blank">Membership terms</Link>.</p>
             </div>
+          )}
+        </aside>
 
-          </aside>
-        </div>
+        <button type="button" aria-label="Close" onClick={() => onOpenChange(false)} className="cashier-close"><X className="size-5" /></button>
       </DialogContent>
 
       <PaymentFailedModal
@@ -778,5 +689,31 @@ export function SubscribeModal({
         }}
       />
     </Dialog>
+  );
+}
+
+/** What each membership includes, laid out as Youku's three-column comparison. */
+function MemberBenefits({ tier }: { tier: "vip" | "svip" }) {
+  const yes = <Check className="mx-auto size-4" aria-label="Included" />;
+  const no = <span aria-label="Not included">–</span>;
+  const rows: Array<[string, ReactNode, ReactNode, ReactNode]> = [
+    ["Premium contents", no, yes, yes],
+    ["720P / 1080P / 4K", no, yes, yes],
+    ["No ads", no, yes, yes],
+    ["Phone, tablet, PC", no, yes, yes],
+    ["TV viewing", no, no, yes],
+    ["SVIP theater", no, no, yes],
+  ];
+  return (
+    <table className="cashier-benefits" data-tier={tier}>
+      <thead>
+        <tr><th aria-label="Benefit" /><th scope="col">Free</th><th scope="col">VIP</th><th scope="col">SVIP</th></tr>
+      </thead>
+      <tbody>
+        {rows.map(([label, free, vip, svip]) => (
+          <tr key={label}><th scope="row">{label}</th><td>{free}</td><td>{vip}</td><td>{svip}</td></tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

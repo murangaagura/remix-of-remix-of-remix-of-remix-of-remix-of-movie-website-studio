@@ -1,5 +1,2 @@
-/** How long the app-download banner stays on screen before dismissing itself. */
-export const APP_BANNER_AUTO_EXIT_MS = 15_000;
-
-/** Seconds shown in the banner's countdown badge. */
-export const APP_BANNER_START_SECONDS = APP_BANNER_AUTO_EXIT_MS / 1000;
+/** How long the home page pop-up ad stays before closing itself (Youku's own timing). */
+export const APP_BANNER_AUTO_EXIT_MS = 6_000;

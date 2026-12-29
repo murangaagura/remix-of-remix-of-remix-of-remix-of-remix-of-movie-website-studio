@@ -87,7 +87,6 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
   const [deviceBlocked, setDeviceBlocked] = useState(false);
   const [open, setOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
-  const [pending, setPending] = useState(false);
   const [tick, setTick] = useState(0);
   const busy = useRef(false);
 
@@ -264,21 +263,8 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
     return () => window.clearInterval(id);
   }, [user, refreshSubscription]);
 
-  useEffect(() => {
-    if (user && pending) {
-      setPending(false);
-      setOpen(true);
-    }
-  }, [user, pending]);
-
-  const openSubscribe = useCallback(() => {
-    if (!user) {
-      setPending(true);
-      setAuthOpen(true);
-      return;
-    }
-    setOpen(true);
-  }, [user]);
+  // Plans open for everyone; signing in happens from inside the plan window.
+  const openSubscribe = useCallback(() => setOpen(true), []);
 
   const canPlay = subscribed && !deviceBlocked;
 
@@ -308,10 +294,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       <SubscribeModal open={open} onOpenChange={setOpen} />
       <AuthModal
         open={authOpen}
-        onOpenChange={(v) => {
-          setAuthOpen(v);
-          if (!v) setPending(false);
-        }}
+        onOpenChange={setAuthOpen}
       />
       <PhoneRequiredModal open={needsPhone && !deviceBlocked} />
       <DeviceLimitModal

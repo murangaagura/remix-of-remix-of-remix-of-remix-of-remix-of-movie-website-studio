@@ -27,7 +27,7 @@ const FALLBACK_LOGO: Record<string, string> = {
   moov: "https://static-content.pawapay.io/provider_logos/moov_money.png",
   zamtel: "https://static-content.pawapay.io/provider_logos/zamtel.png",
 };
-const NEUTRAL = { bg: "#5B5BD6", fg: "#FFFFFF" };
+const NEUTRAL = { bg: "#FFCC66", fg: "#501618" };
 const SUCCESS = { bg: "#16A34A", fg: "#FFFFFF" };
 const FAIL = { bg: "#DC2626", fg: "#FFFFFF" };
 const LOW = { bg: "#B45309", fg: "#FFFFFF" };

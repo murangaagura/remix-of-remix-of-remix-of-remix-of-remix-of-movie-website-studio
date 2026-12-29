@@ -37,7 +37,7 @@ export function PaymentFailedModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[380px] overflow-hidden rounded-[28px] border-0 bg-[linear-gradient(165deg,oklch(0.99_0.01_60),oklch(0.97_0.03_30)_55%,oklch(0.98_0.03_350))] p-0 text-[oklch(0.28_0.03_320)] shadow-2xl">
+      <DialogContent className="max-w-[380px] overflow-hidden cashier h-auto rounded-[14px] border-0 p-0 shadow-2xl">
         <DialogHeader className="sr-only">
           <DialogTitle>{info.title}</DialogTitle>
         </DialogHeader>
@@ -69,7 +69,7 @@ export function PaymentFailedModal({
           <button
             type="button"
             onClick={onRetry}
-            className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[linear-gradient(100deg,oklch(0.97_0.05_95),oklch(0.88_0.11_82))] text-[15px] font-bold text-[oklch(0.3_0.06_60)] shadow-[0_12px_28px_-14px_oklch(0.8_0.12_75)] transition hover:brightness-105"
+            className="mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-[4px] bg-plan-cta text-[15px] font-medium transition hover:brightness-105"
           >
             <RefreshCw className="size-4" />
             Try again
