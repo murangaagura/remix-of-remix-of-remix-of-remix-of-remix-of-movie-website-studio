@@ -15,6 +15,7 @@ export type HoverAnchorProps = {
  */
 export function HoverPreview({ label, content, children }: { label: string; content: () => ReactNode; children: (anchor: HoverAnchorProps) => ReactNode }) {
   const anchor = useRef<HTMLAnchorElement>(null);
+  const card = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [at, setAt] = useState<{ left: number; top: number } | null>(null);
 
@@ -51,11 +52,16 @@ export function HoverPreview({ label, content, children }: { label: string; cont
     const key = (event: KeyboardEvent) => {
       if (event.key === "Escape") dismiss();
     };
-    window.addEventListener("scroll", dismiss, true);
+    // Scrolling inside the card itself (its clipped cover) must not close it.
+    const scroll = (event: Event) => {
+      if (event.target instanceof Node && card.current?.contains(event.target)) return;
+      dismiss();
+    };
+    window.addEventListener("scroll", scroll, true);
     window.addEventListener("resize", dismiss);
     window.addEventListener("keydown", key);
     return () => {
-      window.removeEventListener("scroll", dismiss, true);
+      window.removeEventListener("scroll", scroll, true);
       window.removeEventListener("resize", dismiss);
       window.removeEventListener("keydown", key);
     };
@@ -67,6 +73,7 @@ export function HoverPreview({ label, content, children }: { label: string; cont
       {at &&
         createPortal(
           <div
+            ref={card}
             role="region"
             aria-label={`Preview ${label}`}
             onMouseEnter={cancel}
